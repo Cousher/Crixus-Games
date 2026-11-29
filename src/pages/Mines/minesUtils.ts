@@ -13,6 +13,20 @@ export const MINES_ASSETS = {
   mine: "/images/mines/mine_bomb.webp",
 };
 
+export interface PatternPreset {
+  id: string;
+  es: string;
+  en: string;
+  tiles: number[];
+}
+
+export const AUTO_PATTERN_PRESETS: PatternPreset[] = [
+  { id: "corners", es: "Esquinas", en: "Corners", tiles: [0, 4, 20, 24] },
+  { id: "cross", es: "Cruz", en: "Cross", tiles: [2, 10, 12, 14, 22] },
+  { id: "diag", es: "Diagonal", en: "Diagonal", tiles: [0, 6, 12, 18, 24] },
+  { id: "diamond", es: "Rombo", en: "Diamond", tiles: [7, 11, 13, 17] },
+];
+
 /** Exact parity with backend/games/mines.js `multiplierFor` */
 export function multiplierFor(revealedCount: number, minesCount: number): number {
   if (revealedCount <= 0) return 1;
@@ -28,6 +42,29 @@ export function multiplierFor(revealedCount: number, minesCount: number): number
 /** Exact parity with backend/games/mines.js `payoutFor` */
 export function payoutFor(bet: number, multiplier: number): number {
   return Math.min(MAX_PAYOUT, Math.floor(bet * multiplier * 100) / 100);
+}
+
+/** Exact cumulative probability (0..100%) of surviving `picks` consecutive tiles with `minesCount` mines */
+export function survivalProbabilityPct(picks: number, minesCount: number): number {
+  if (picks <= 0) return 100;
+  const maxSafe = GRID_SIZE - minesCount;
+  if (picks > maxSafe) return 0;
+  let prob = 1;
+  for (let i = 0; i < picks; i++) {
+    prob *= (maxSafe - i) / (GRID_SIZE - i);
+  }
+  return Math.round(prob * 1000) / 10;
+}
+
+/** Generates `count` unique random tile indices in [0, GRID_SIZE) */
+export function pickRandomPattern(count: number): number[] {
+  const safeCount = Math.max(1, Math.min(GRID_SIZE - 1, count));
+  const pool = Array.from({ length: GRID_SIZE }, (_, i) => i);
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [pool[i], pool[j]] = [pool[j], pool[i]];
+  }
+  return pool.slice(0, safeCount);
 }
 
 export interface LadderStep {
@@ -55,7 +92,6 @@ export function buildMultiplierLadder(minesCount: number): LadderStep[] {
 /** Euclidean grid distance delay (in seconds) from an epicenter tile for radial shockwave reveals */
 export function rippleDelayFromTile(tileIndex: number, epicenterIndex: number | null): number {
   if (epicenterIndex === null || epicenterIndex < 0) {
-    // Gentle diagonal wave across the board on cashout
     const r = Math.floor(tileIndex / GRID_DIM);
     const c = tileIndex % GRID_DIM;
     return (r + c) * 0.032;

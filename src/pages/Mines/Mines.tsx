@@ -3,14 +3,22 @@ import { useTranslation } from "react-i18next";
 import { toast } from "react-toastify";
 import { motion, AnimatePresence } from "framer-motion";
 import {
+  FaBolt,
+  FaBullseye,
   FaCheck,
   FaCheckCircle,
   FaCoins,
   FaCopy,
   FaCrown,
   FaDice,
+  FaEraser,
   FaFire,
+  FaInfinity,
+  FaPlay,
+  FaRobot,
   FaShieldAlt,
+  FaStop,
+  FaTrophy,
 } from "react-icons/fa";
 import { GiDiamondHard, GiMineExplosion } from "react-icons/gi";
 import UserContext from "../../UserContext";
@@ -26,7 +34,9 @@ import sound from "../../services/sound";
 import { translateApiMessage } from "../../services/apiMessageI18n";
 import { coinRainEmitter } from "../../components/CoinRain";
 import MineTile, { TileState } from "./MineTile";
+import MinesCanvasFX, { MinesCanvasFXHandle } from "./MinesCanvasFX";
 import {
+  AUTO_PATTERN_PRESETS,
   GRID_SIZE,
   MAX_BET,
   MINES_ASSETS,
@@ -34,7 +44,10 @@ import {
   MIN_BET,
   buildMultiplierLadder,
   multiplierFor,
+  payoutFor,
+  pickRandomPattern,
   rippleDelayFromTile,
+  survivalProbabilityPct,
   verifyMinesFairness,
 } from "./minesUtils";
 
@@ -57,6 +70,21 @@ interface RoundHistoryItem {
   minesCount: number;
 }
 
+interface SessionStats {
+  rounds: number;
+  wins: number;
+  bestMult: number;
+  netProfit: number;
+}
+
+const AUTO_ROUND_OPTIONS = [
+  { label: "5", count: 5 },
+  { label: "10", count: 10 },
+  { label: "25", count: 25 },
+  { label: "50", count: 50 },
+  { label: "∞", count: -1 },
+];
+
 const HYPOGEUM_EMBERS = [
   { id: 0, left: "8%", delay: 0.0, dur: 4.5, emerald: false },
   { id: 1, left: "14%", delay: 1.4, dur: 3.9, emerald: true },
@@ -66,21 +94,37 @@ const HYPOGEUM_EMBERS = [
   { id: 5, left: "92%", delay: 1.1, dur: 4.7, emerald: false },
 ];
 
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
 const Mines = () => {
   const { t, i18n } = useTranslation();
   const es = (i18n.language || "es").startsWith("es");
   const { isLogged, toogleUserFlow, userData } = useContext(UserContext);
 
+  // Core game controls
+  const [playMode, setPlayMode] = useState<"manual" | "auto">("manual");
   const [bet, setBet] = useState<number>(100);
   const [minesCount, setMinesCount] = useState<number>(5);
   const [game, setGame] = useState<ActiveGame | null>(null);
   const [tiles, setTiles] = useState<TileState[]>(Array(GRID_SIZE).fill("hidden"));
+  const [roundSeq, setRoundSeq] = useState<number>(0);
   const [loading, setLoading] = useState<boolean>(false);
   const [revealing, setRevealing] = useState<number | null>(null);
   const [targetedTile, setTargetedTile] = useState<number | null>(null);
   const [roundOver, setRoundOver] = useState<boolean>(false);
   const [blastEpicenter, setBlastEpicenter] = useState<number | null>(null);
   const [boomShakeSeq, setBoomShakeSeq] = useState<number>(0);
+
+  // Manual Pro: Optional Auto-Cashout Target Step clicked from Multiplier Ladder
+  const [targetCashoutStep, setTargetCashoutStep] = useState<number | null>(null);
+
+  // Auto-Pattern Pro Mode State
+  const [autoPattern, setAutoPattern] = useState<number[]>([0, 4, 20, 24]);
+  const [autoRoundsTarget, setAutoRoundsTarget] = useState<number>(10); // -1 = infinite
+  const [autoRoundsLeft, setAutoRoundsLeft] = useState<number>(0);
+  const [autoTurbo, setAutoTurbo] = useState<boolean>(false);
+  const [autoStopOnWin, setAutoStopOnWin] = useState<boolean>(false);
+  const [autoRunning, setAutoRunning] = useState<boolean>(false);
 
   // Per-tile floating multiplier pop-up when a safe gem is uncovered
   const [tilePopMult, setTilePopMult] = useState<Record<number, number>>({});
@@ -97,7 +141,7 @@ const Mines = () => {
   const [fairnessVerified, setFairnessVerified] = useState<"idle" | "valid" | "invalid">("idle");
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
-  // Victory / loss banner + session history
+  // Victory / loss banner + session telemetry
   const [lastResult, setLastResult] = useState<{
     type: "boom" | "cashout";
     payout?: number;
@@ -107,24 +151,53 @@ const Mines = () => {
   } | null>(null);
   const [showVictoryCard, setShowVictoryCard] = useState<boolean>(false);
   const [roundHistory, setRoundHistory] = useState<RoundHistoryItem[]>([]);
+  const [sessionStats, setSessionStats] = useState<SessionStats>({
+    rounds: 0,
+    wins: 0,
+    bestMult: 0,
+    netProfit: 0,
+  });
 
-  const ladderStepRefs = useRef<Record<number, HTMLDivElement | null>>({});
+  // Refs
+  const fxRef = useRef<MinesCanvasFXHandle | null>(null);
+  const ladderContainerRef = useRef<HTMLDivElement | null>(null);
+  const ladderStepRefs = useRef<Record<number, HTMLButtonElement | null>>({});
+  const autoStopRef = useRef<boolean>(false);
+  const mountedRef = useRef<boolean>(true);
+  const fxTimersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const randomScanTimersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
 
-  // Resume an active round after a refresh (the stake lives in the DB)
+  const clearFxTimers = () => {
+    fxTimersRef.current.forEach(clearTimeout);
+    fxTimersRef.current = [];
+  };
+
+  const clearRandomScanTimers = () => {
+    randomScanTimersRef.current.forEach(clearTimeout);
+    randomScanTimersRef.current = [];
+  };
+
   useEffect(() => {
-    if (!isLogged) return;
-    minesActive()
-      .then((res) => {
-        if (res.game) {
-          applyGameState(res.game);
-          setBet(res.game.bet);
-          setMinesCount(res.game.minesCount);
-          toast.info(t("mines.resume"), { theme: "dark" });
-        }
-      })
-      .catch(() => {});
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isLogged]);
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      autoStopRef.current = true;
+      cancelAnimationFrame(payoutRafRef.current);
+      clearFxTimers();
+      clearRandomScanTimers();
+    };
+  }, []);
+
+  // Trim auto pattern & target cashout step if minesCount increases
+  const maxSafeSelectable = Math.max(1, GRID_SIZE - minesCount);
+  useEffect(() => {
+    setAutoPattern((prev) =>
+      prev.length > maxSafeSelectable ? prev.slice(0, maxSafeSelectable) : prev
+    );
+    setTargetCashoutStep((prev) =>
+      prev !== null && prev > maxSafeSelectable ? maxSafeSelectable : prev
+    );
+  }, [maxSafeSelectable]);
 
   // Smooth rolling currency counter for potential payout
   const animatePayoutTo = useCallback((target: number) => {
@@ -136,7 +209,7 @@ const Mines = () => {
       return;
     }
     const start = performance.now();
-    const dur = 380;
+    const dur = 360;
     const step = (now: number) => {
       const p = Math.min(1, (now - start) / dur);
       const eased = 1 - Math.pow(1 - p, 3);
@@ -153,9 +226,10 @@ const Mines = () => {
     payoutRafRef.current = requestAnimationFrame(step);
   }, []);
 
-  useEffect(() => () => cancelAnimationFrame(payoutRafRef.current), []);
-
-  const applyGameState = (g: ActiveGame) => {
+  const applyGameState = useCallback((g: ActiveGame) => {
+    clearFxTimers();
+    fxRef.current?.clear();
+    setRoundSeq((s) => s + 1);
     setGame(g);
     setLastHash(g.hash);
     setRoundOver(false);
@@ -171,10 +245,26 @@ const Mines = () => {
     setTiles(newTiles);
     displayedPayoutRef.current = g.potentialPayout;
     setDisplayPayout(g.potentialPayout);
-  };
+  }, []);
+
+  // Resume an active round after a refresh (the stake lives in the DB)
+  useEffect(() => {
+    if (!isLogged) return;
+    minesActive()
+      .then((res) => {
+        if (res.game && mountedRef.current) {
+          applyGameState(res.game);
+          setBet(res.game.bet);
+          setMinesCount(res.game.minesCount);
+          toast.info(t("mines.resume"), { theme: "dark" });
+        }
+      })
+      .catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isLogged]);
 
   /** Reveal all mines AND peek dimmed unrevealed safe gems across the board on round end */
-  const revealFullBoard = (mines: number[], hitIndex: number | null) => {
+  const revealFullBoard = useCallback((mines: number[], hitIndex: number | null) => {
     const mineSet = new Set(mines);
     setBlastEpicenter(hitIndex);
     setTiles((prev) =>
@@ -185,7 +275,42 @@ const Mines = () => {
         return curr === "gem" ? "gem" : "unrevealedGem";
       })
     );
-  };
+
+    // Sync subtle secondary molten sparks with the radial ripple of unhit mines
+    if (hitIndex !== null) {
+      clearFxTimers();
+      mines.forEach((m) => {
+        if (m === hitIndex) return;
+        const delayMs = Math.round(rippleDelayFromTile(m, hitIndex) * 1000) + 120;
+        const timer = setTimeout(() => {
+          fxRef.current?.sparkSecondaryMine(m);
+        }, delayMs);
+        fxTimersRef.current.push(timer);
+      });
+    }
+  }, []);
+
+  const recordRoundStats = useCallback(
+    (type: "cashout" | "boom", stake: number, payout: number, multiplier: number, mines: number) => {
+      setRoundHistory((prev) => [
+        {
+          id: Date.now() + Math.random(),
+          type,
+          multiplier,
+          payout,
+          minesCount: mines,
+        },
+        ...prev.slice(0, 9),
+      ]);
+      setSessionStats((prev) => ({
+        rounds: prev.rounds + 1,
+        wins: prev.wins + (type === "cashout" ? 1 : 0),
+        bestMult: Math.max(prev.bestMult, multiplier),
+        netProfit: Math.round((prev.netProfit + (type === "cashout" ? payout - stake : -stake)) * 100) / 100,
+      }));
+    },
+    []
+  );
 
   const inRound = game !== null && !roundOver;
   const activeMines = game ? game.minesCount : minesCount;
@@ -197,25 +322,31 @@ const Mines = () => {
 
   const ladder = useMemo(() => buildMultiplierLadder(activeMines), [activeMines]);
 
-  // Auto-center the multiplier step ladder onto the active next target step
+  // Smooth horizontal-ONLY scroll on the Multiplier Ladder (never jumps page vertically!)
   useEffect(() => {
+    const container = ladderContainerRef.current;
     const targetStep = Math.min(totalGems, revealedCount + 1);
     const el = ladderStepRefs.current[targetStep];
-    if (el && typeof el.scrollIntoView === "function") {
-      el.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
-    }
+    if (!container || !el) return;
+    const targetLeft = el.offsetLeft - container.clientWidth / 2 + el.clientWidth / 2;
+    container.scrollTo({ left: Math.max(0, targetLeft), behavior: "smooth" });
   }, [revealedCount, activeMines, totalGems]);
 
-  // Keep idle payout display synced with chosen bet
+  // Keep idle payout display synced with chosen bet (or Auto Pattern target payout)
   useEffect(() => {
-    if (!inRound) {
+    if (!inRound && !autoRunning) {
       const clean = Math.max(0, Math.floor(Number(bet) || 0));
-      displayedPayoutRef.current = clean;
-      setDisplayPayout(clean);
+      const preview =
+        playMode === "auto" && autoPattern.length > 0
+          ? payoutFor(clean, multiplierFor(autoPattern.length, minesCount))
+          : clean;
+      displayedPayoutRef.current = preview;
+      setDisplayPayout(preview);
     }
-  }, [bet, inRound]);
+  }, [autoPattern.length, autoRunning, bet, inRound, minesCount, playMode]);
 
   const handleStart = useCallback(async () => {
+    if (autoRunning) return;
     if (!isLogged) {
       toogleUserFlow(true);
       return;
@@ -226,18 +357,61 @@ const Mines = () => {
     setLoading(true);
     try {
       const res = await minesStart(cleanBet, minesCount);
-      sound.play("chip");
+      sound.play("vaultLock");
       applyGameState(res.game);
     } catch (error: any) {
       toast.error(translateApiMessage(error, t("toast.connError")), { theme: "dark" });
     } finally {
       setLoading(false);
     }
-  }, [bet, isLogged, minesCount, t, toogleUserFlow]);
+  }, [applyGameState, autoRunning, bet, isLogged, minesCount, t, toogleUserFlow]);
+
+  const executeCashout = useCallback(
+    async (activeSnap: ActiveGame, suppressModal = false) => {
+      setLoading(true);
+      try {
+        const res = await minesCashout();
+        const mult = res.multiplier || activeSnap.currentMultiplier;
+        sound.play(mult >= 5 ? "bigWin" : "cashout");
+        coinRainEmitter.trigger(mult >= 10 ? 95 : mult >= 3 ? 55 : 28);
+        fxRef.current?.victoryFountain(activeSnap.revealed);
+        revealFullBoard(res.mines, null);
+        setRoundOver(true);
+        setLastSeed(res.serverSeed);
+        setLastMines(res.mines);
+        setFairnessVerified("idle");
+        setLastResult({
+          type: "cashout",
+          payout: res.payout,
+          multiplier: res.multiplier,
+          bet: activeSnap.bet,
+        });
+        animatePayoutTo(res.payout);
+        if (!suppressModal) setShowVictoryCard(true);
+        recordRoundStats("cashout", activeSnap.bet, res.payout, res.multiplier, activeSnap.minesCount);
+        setGame(null);
+        toast.success(`${t("mines.cashedOut")} x${res.multiplier}`, { theme: "dark" });
+        return res;
+      } catch (error: any) {
+        toast.error(translateApiMessage(error, t("toast.connError")), { theme: "dark" });
+        return null;
+      } finally {
+        setLoading(false);
+      }
+    },
+    [animatePayoutTo, recordRoundStats, revealFullBoard, t]
+  );
+
+  const handleCashout = useCallback(async () => {
+    if (!game || game.revealed.length === 0 || loading || autoRunning) return;
+    await executeCashout(game, false);
+  }, [autoRunning, executeCashout, game, loading]);
 
   const handleReveal = useCallback(
     async (index: number) => {
-      if (!game || roundOver || tiles[index] !== "hidden" || revealing !== null) return;
+      if (!game || roundOver || tiles[index] !== "hidden" || revealing !== null || autoRunning) {
+        return;
+      }
       setRevealing(index);
       sound.play("stoneFlip");
       try {
@@ -245,6 +419,7 @@ const Mines = () => {
         if (res.result === "boom") {
           sound.play("boom");
           setBoomShakeSeq((s) => s + 1);
+          fxRef.current?.explodeMine(res.tileIndex);
           revealFullBoard(res.mines, res.tileIndex);
           setRoundOver(true);
           setLastSeed(res.serverSeed);
@@ -252,21 +427,15 @@ const Mines = () => {
           setFairnessVerified("idle");
           setLastResult({ type: "boom", bet: game.bet });
           setShowVictoryCard(false);
-          setRoundHistory((prev) => [
-            {
-              id: Date.now() + Math.random(),
-              type: "boom",
-              multiplier: 0,
-              payout: 0,
-              minesCount: game.minesCount,
-            },
-            ...prev.slice(0, 8),
-          ]);
+          recordRoundStats("boom", game.bet, 0, 0, game.minesCount);
           setGame(null);
         } else if (res.result === "cashout") {
           // Cleared EVERY safe tile on the board!
           sound.play("bigWin");
-          coinRainEmitter.trigger(110);
+          coinRainEmitter.trigger(120);
+          const allGems = [...game.revealed, index];
+          fxRef.current?.burstGem(index, allGems.length);
+          fxRef.current?.victoryFountain(allGems);
           setTiles((prev) => {
             const next = [...prev];
             next[index] = "gem";
@@ -287,22 +456,18 @@ const Mines = () => {
           });
           animatePayoutTo(res.payout);
           setShowVictoryCard(true);
-          setRoundHistory((prev) => [
-            {
-              id: Date.now() + Math.random(),
-              type: "cashout",
-              multiplier: res.multiplier,
-              payout: res.payout,
-              minesCount: game.minesCount,
-            },
-            ...prev.slice(0, 8),
-          ]);
+          recordRoundStats("cashout", game.bet, res.payout, res.multiplier, game.minesCount);
           setGame(null);
           toast.success(`${t("mines.cashedOut")} x${res.multiplier}`, { theme: "dark" });
         } else {
           const nextCount = res.game?.revealed?.length ?? 1;
           const stepMult = res.game?.currentMultiplier ?? multiplierFor(nextCount, game.minesCount);
-          sound.play("gem", nextCount);
+          if (nextCount >= 4) {
+            sound.play("gemCombo", nextCount);
+          } else {
+            sound.play("gem", nextCount);
+          }
+          fxRef.current?.burstGem(index, nextCount);
           setTiles((prev) => {
             const next = [...prev];
             next[index] = "gem";
@@ -311,6 +476,16 @@ const Mines = () => {
           setTilePopMult((prev) => ({ ...prev, [index]: stepMult }));
           setGame(res.game);
           animatePayoutTo(res.game.potentialPayout);
+
+          // Manual Auto-Cashout Target Step reached!
+          if (targetCashoutStep !== null && nextCount >= targetCashoutStep) {
+            const timer = setTimeout(() => {
+              if (mountedRef.current) {
+                executeCashout(res.game, false);
+              }
+            }, 260);
+            fxTimersRef.current.push(timer);
+          }
         }
       } catch (error: any) {
         toast.error(translateApiMessage(error, t("toast.connError")), { theme: "dark" });
@@ -319,61 +494,291 @@ const Mines = () => {
         setTargetedTile(null);
       }
     },
-    [animatePayoutTo, game, revealing, roundOver, t, tiles]
+    [
+      animatePayoutTo,
+      autoRunning,
+      executeCashout,
+      game,
+      recordRoundStats,
+      revealFullBoard,
+      revealing,
+      roundOver,
+      t,
+      targetCashoutStep,
+      tiles,
+    ]
   );
 
+  // Toggle tile inside custom Auto Pattern when painting while idle
+  const toggleAutoPatternTile = useCallback(
+    (index: number) => {
+      if (inRound || autoRunning) return;
+      sound.play("chip");
+      setAutoPattern((prev) => {
+        if (prev.includes(index)) {
+          return prev.filter((id) => id !== index);
+        }
+        if (prev.length >= maxSafeSelectable) {
+          toast.info(
+            es
+              ? `Máximo ${maxSafeSelectable} losas con ${minesCount} minas`
+              : `Max ${maxSafeSelectable} tiles with ${minesCount} mines`,
+            { theme: "dark", autoClose: 1800 }
+          );
+          return prev;
+        }
+        return [...prev, index];
+      });
+    },
+    [autoRunning, es, inRound, maxSafeSelectable, minesCount]
+  );
+
+  const handleTileClick = useCallback(
+    (index: number) => {
+      if (playMode === "auto" && !inRound && !autoRunning) {
+        toggleAutoPatternTile(index);
+      } else {
+        handleReveal(index);
+      }
+    },
+    [autoRunning, handleReveal, inRound, playMode, toggleAutoPatternTile]
+  );
+
+  // Tactile 3-hop golden crosshair scan before revealing a random hidden tile
   const handleRandomTile = useCallback(() => {
-    if (!inRound || revealing !== null) return;
+    if (!inRound || revealing !== null || autoRunning) return;
     const hiddenIndices = tiles
       .map((state, idx) => (state === "hidden" ? idx : -1))
       .filter((idx) => idx !== -1);
     if (hiddenIndices.length === 0) return;
+
+    clearRandomScanTimers();
     const pick = hiddenIndices[Math.floor(Math.random() * hiddenIndices.length)];
-    setTargetedTile(pick);
-    handleReveal(pick);
-  }, [handleReveal, inRound, revealing, tiles]);
 
-  const handleCashout = useCallback(async () => {
-    if (!game || game.revealed.length === 0 || loading) return;
-    setLoading(true);
-    try {
-      const res = await minesCashout();
-      const mult = res.multiplier || game.currentMultiplier;
-      sound.play(mult >= 5 ? "bigWin" : "cashout");
-      coinRainEmitter.trigger(mult >= 10 ? 95 : mult >= 3 ? 55 : 28);
-      revealFullBoard(res.mines, null);
-      setRoundOver(true);
-      setLastSeed(res.serverSeed);
-      setLastMines(res.mines);
-      setFairnessVerified("idle");
-      setLastResult({
-        type: "cashout",
-        payout: res.payout,
-        multiplier: res.multiplier,
-        bet: game.bet,
-      });
-      animatePayoutTo(res.payout);
-      setShowVictoryCard(true);
-      setRoundHistory((prev) => [
-        {
-          id: Date.now() + Math.random(),
-          type: "cashout",
-          multiplier: res.multiplier,
-          payout: res.payout,
-          minesCount: game.minesCount,
-        },
-        ...prev.slice(0, 8),
-      ]);
-      setGame(null);
-      toast.success(`${t("mines.cashedOut")} x${res.multiplier}`, { theme: "dark" });
-    } catch (error: any) {
-      toast.error(translateApiMessage(error, t("toast.connError")), { theme: "dark" });
-    } finally {
-      setLoading(false);
+    if (hiddenIndices.length <= 2) {
+      setTargetedTile(pick);
+      handleReveal(pick);
+      return;
     }
-  }, [animatePayoutTo, game, loading, t]);
 
-  // Keyboard ergonomics: Space = Start/Cashout, R = Random Tile
+    const hops = [
+      hiddenIndices[Math.floor(Math.random() * hiddenIndices.length)],
+      hiddenIndices[Math.floor(Math.random() * hiddenIndices.length)],
+      pick,
+    ];
+    hops.forEach((tileIdx, i) => {
+      const timer = setTimeout(() => {
+        if (!mountedRef.current) return;
+        setTargetedTile(tileIdx);
+        if (i < hops.length - 1) {
+          sound.play("click");
+        } else {
+          handleReveal(tileIdx);
+        }
+      }, i * 62);
+      randomScanTimersRef.current.push(timer);
+    });
+  }, [autoRunning, handleReveal, inRound, revealing, tiles]);
+
+  // Pro Auto-Pattern Runner (executes real sequential backend rounds cleanly)
+  const startAutoSession = useCallback(async () => {
+    if (autoRunning || inRound) return;
+    if (!isLogged) {
+      toogleUserFlow(true);
+      return;
+    }
+    const cleanBet = Math.floor(Number(bet));
+    if (!Number.isFinite(cleanBet) || cleanBet < MIN_BET || cleanBet > MAX_BET) return;
+    if (autoPattern.length === 0) {
+      toast.info(
+        es ? "Elegí al menos 1 losa en el tablero para tu patrón" : "Select at least 1 tile on the board",
+        { theme: "dark" }
+      );
+      return;
+    }
+
+    const patternSnapshot = autoPattern.slice(0, maxSafeSelectable);
+    const totalRounds = autoRoundsTarget; // -1 = infinite
+    autoStopRef.current = false;
+    setAutoRunning(true);
+    setAutoRoundsLeft(totalRounds);
+
+    let roundsCompleted = 0;
+
+    try {
+      while (
+        mountedRef.current &&
+        !autoStopRef.current &&
+        (totalRounds < 0 || roundsCompleted < totalRounds)
+      ) {
+        if (totalRounds > 0) {
+          setAutoRoundsLeft(totalRounds - roundsCompleted);
+        }
+
+        let startRes: any;
+        try {
+          startRes = await minesStart(cleanBet, minesCount);
+        } catch (err: any) {
+          toast.error(translateApiMessage(err, t("toast.connError")), { theme: "dark" });
+          break;
+        }
+        if (!mountedRef.current) break;
+
+        sound.play("vaultLock");
+        applyGameState(startRes.game);
+        let activeRound: ActiveGame = startRes.game;
+        let hitMine = false;
+        let autoClearedBoard = false;
+
+        await sleep(autoTurbo ? 110 : 210);
+
+        for (let stepIdx = 0; stepIdx < patternSnapshot.length; stepIdx++) {
+          if (!mountedRef.current) break;
+          const tileIdx = patternSnapshot[stepIdx];
+          setRevealing(tileIdx);
+          setTargetedTile(tileIdx);
+          sound.play("stoneFlip");
+
+          let revRes: any;
+          try {
+            revRes = await minesReveal(tileIdx);
+          } catch (err: any) {
+            toast.error(translateApiMessage(err, t("toast.connError")), { theme: "dark" });
+            autoStopRef.current = true;
+            break;
+          }
+
+          setRevealing(null);
+          setTargetedTile(null);
+          if (!mountedRef.current) break;
+
+          if (revRes.result === "boom") {
+            hitMine = true;
+            sound.play("boom");
+            setBoomShakeSeq((s) => s + 1);
+            fxRef.current?.explodeMine(revRes.tileIndex);
+            revealFullBoard(revRes.mines, revRes.tileIndex);
+            setRoundOver(true);
+            setLastSeed(revRes.serverSeed);
+            setLastMines(revRes.mines);
+            setFairnessVerified("idle");
+            setLastResult({ type: "boom", bet: cleanBet });
+            setShowVictoryCard(false);
+            recordRoundStats("boom", cleanBet, 0, 0, minesCount);
+            setGame(null);
+            break;
+          } else if (revRes.result === "cashout") {
+            autoClearedBoard = true;
+            sound.play("bigWin");
+            coinRainEmitter.trigger(110);
+            const allGems = [...activeRound.revealed, tileIdx];
+            fxRef.current?.burstGem(tileIdx, allGems.length);
+            fxRef.current?.victoryFountain(allGems);
+            setTiles((prev) => {
+              const next = [...prev];
+              next[tileIdx] = "gem";
+              return next;
+            });
+            setTilePopMult((prev) => ({ ...prev, [tileIdx]: revRes.multiplier }));
+            revealFullBoard(revRes.mines, null);
+            setRoundOver(true);
+            setLastSeed(revRes.serverSeed);
+            setLastMines(revRes.mines);
+            setFairnessVerified("idle");
+            setLastResult({
+              type: "cashout",
+              payout: revRes.payout,
+              multiplier: revRes.multiplier,
+              perfectClear: true,
+              bet: cleanBet,
+            });
+            animatePayoutTo(revRes.payout);
+            recordRoundStats("cashout", cleanBet, revRes.payout, revRes.multiplier, minesCount);
+            setGame(null);
+            if (autoStopOnWin) {
+              setShowVictoryCard(true);
+              autoStopRef.current = true;
+            }
+            break;
+          } else {
+            activeRound = revRes.game;
+            const nextCount = activeRound.revealed.length;
+            const stepMult = activeRound.currentMultiplier;
+            if (nextCount >= 4) sound.play("gemCombo", nextCount);
+            else sound.play("gem", nextCount);
+            fxRef.current?.burstGem(tileIdx, nextCount);
+            setTiles((prev) => {
+              const next = [...prev];
+              next[tileIdx] = "gem";
+              return next;
+            });
+            setTilePopMult((prev) => ({ ...prev, [tileIdx]: stepMult }));
+            setGame(activeRound);
+            animatePayoutTo(activeRound.potentialPayout);
+
+            if (stepIdx < patternSnapshot.length - 1) {
+              await sleep(autoTurbo ? 95 : 195);
+            }
+          }
+        }
+
+        // If every pattern tile survived and round is still open -> Cash out automatically!
+        if (!hitMine && !autoClearedBoard && mountedRef.current && activeRound.revealed.length > 0) {
+          await sleep(autoTurbo ? 120 : 220);
+          const cashRes = await executeCashout(activeRound, !autoStopOnWin);
+          if (cashRes && autoStopOnWin) {
+            autoStopRef.current = true;
+          }
+        }
+
+        roundsCompleted++;
+        if (totalRounds > 0) {
+          setAutoRoundsLeft(Math.max(0, totalRounds - roundsCompleted));
+        }
+
+        if (
+          mountedRef.current &&
+          !autoStopRef.current &&
+          (totalRounds < 0 || roundsCompleted < totalRounds)
+        ) {
+          await sleep(autoTurbo ? 680 : 1220);
+        }
+      }
+    } finally {
+      if (mountedRef.current) {
+        setAutoRunning(false);
+        setAutoRoundsLeft(0);
+        setRevealing(null);
+        setTargetedTile(null);
+      }
+    }
+  }, [
+    animatePayoutTo,
+    applyGameState,
+    autoPattern,
+    autoRoundsTarget,
+    autoRunning,
+    autoStopOnWin,
+    autoTurbo,
+    bet,
+    es,
+    executeCashout,
+    inRound,
+    isLogged,
+    maxSafeSelectable,
+    minesCount,
+    recordRoundStats,
+    revealFullBoard,
+    t,
+    toogleUserFlow,
+  ]);
+
+  const stopAutoSession = () => {
+    autoStopRef.current = true;
+    sound.play("click");
+  };
+
+  // Keyboard ergonomics: Space = Start/Cashout/Stop Auto, R = Random Tile
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.repeat) return;
@@ -382,28 +787,40 @@ const Mines = () => {
 
       if (e.code === "Space") {
         e.preventDefault();
-        if (inRound && game && game.revealed.length > 0) {
+        if (autoRunning) {
+          stopAutoSession();
+        } else if (playMode === "auto" && !inRound && !loading) {
+          startAutoSession();
+        } else if (inRound && game && game.revealed.length > 0) {
           handleCashout();
         } else if (!inRound && !loading) {
           handleStart();
         }
-      } else if ((e.key === "r" || e.key === "R") && inRound) {
+      } else if ((e.key === "r" || e.key === "R") && inRound && !autoRunning) {
         e.preventDefault();
         handleRandomTile();
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [game, handleCashout, handleRandomTile, handleStart, inRound, loading]);
+  }, [
+    autoRunning,
+    game,
+    handleCashout,
+    handleRandomTile,
+    handleStart,
+    inRound,
+    loading,
+    playMode,
+    startAutoSession,
+  ]);
 
   const handleVerifyFairness = async () => {
     if (!lastSeed || !lastMines || !displayHash) return;
     try {
       const check = await verifyMinesFairness(lastSeed, lastMines, displayHash);
       setFairnessVerified(check.valid ? "valid" : "invalid");
-      if (check.valid) {
-        sound.play("chip");
-      }
+      if (check.valid) sound.play("chip");
     } catch {
       setFairnessVerified("invalid");
     }
@@ -452,61 +869,92 @@ const Mines = () => {
           cls: "text-[#ff8a93] bg-[#361014] border-[#e63946]/55",
         };
 
+  const controlsLocked = inRound || autoRunning;
   const canStart =
     !loading &&
+    !autoRunning &&
     cleanBet >= MIN_BET &&
     cleanBet <= MAX_BET &&
     (userData == null || userBalance >= cleanBet);
 
   const previewFirstMult = multiplierFor(1, minesCount);
   const previewMaxMult = multiplierFor(GRID_SIZE - minesCount, minesCount);
+  const patternMult = multiplierFor(autoPattern.length, minesCount);
+  const patternSurvivePct = survivalProbabilityPct(autoPattern.length, minesCount);
+  const patternPayout = payoutFor(cleanBet, patternMult);
   const displayHash = game?.hash || lastHash;
+
   const streakHeat = inRound ? Math.min(1, revealedCount / Math.max(3, Math.min(8, totalGems))) : 0;
+  const highTension = inRound && revealedCount >= 2 && (nextSafePct <= 60 || (game?.currentMultiplier || 1) >= 2.2);
+
+  // Next step incremental profit delta
+  const nextTileProfitDelta = useMemo(() => {
+    if (!inRound || !game) return Math.max(0, payoutFor(cleanBet, previewFirstMult) - cleanBet);
+    const nextPay = payoutFor(game.bet, game.nextMultiplier);
+    return Math.max(0, Math.round((nextPay - game.potentialPayout) * 100) / 100);
+  }, [cleanBet, game, inRound, previewFirstMult]);
+
+  // Fast lookup map for Auto Pattern tile order (1-based)
+  const autoOrderMap = useMemo(() => {
+    const map: Record<number, number> = {};
+    if (playMode === "auto" && !inRound) {
+      autoPattern.forEach((tileIdx, i) => {
+        map[tileIdx] = i + 1;
+      });
+    }
+    return map;
+  }, [autoPattern, inRound, playMode]);
 
   return (
     <div className="w-full flex flex-col items-center justify-center gap-6 px-2 sm:px-4 pb-12 -mt-2">
-      {/* Main AAA Colosseum Hypogeum Mines Container */}
-      <div className="w-full max-w-[1160px] flex flex-col rounded-[1.75rem] overflow-hidden border-2 border-[#d4af37]/50 bg-[#0d0a07] shadow-[0_32px_80px_-14px_rgba(0,0,0,0.96),inset_0_1px_0_rgba(255,233,168,0.14)]">
+      {/* Main AAA+ Colosseum Hypogeum Mines Container */}
+      <div className="w-full max-w-[1180px] flex flex-col rounded-[1.75rem] overflow-hidden border-2 border-[#d4af37]/55 bg-[#0d0a07] shadow-[0_32px_84px_-14px_rgba(0,0,0,0.97),inset_0_1px_0_rgba(255,233,168,0.16)]">
         {/* Top Imperial Gold Accent Hairline */}
-        <div className="w-full h-[2px] bg-gradient-to-r from-transparent via-[#ffe9a8]/90 to-transparent" />
+        <div className="w-full h-[2px] bg-gradient-to-r from-transparent via-[#ffe9a8]/95 to-transparent" />
 
         {/* Imperial Marquee Header */}
-        <div className="relative z-20 flex flex-wrap items-center justify-between gap-3 px-4 sm:px-6 py-3 bg-gradient-to-r from-[#21180d] via-[#2e2212] to-[#21180d] border-b border-[#d4af37]/35">
+        <div className="relative z-20 flex flex-wrap items-center justify-between gap-3 px-4 sm:px-6 py-3 bg-gradient-to-r from-[#21180d] via-[#312412] to-[#21180d] border-b border-[#d4af37]/35">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-9 h-9 rounded-full bg-gradient-to-b from-[#fff2c2] to-[#8a6b18] p-[1.5px] shrink-0 shadow-[0_0_16px_rgba(212,175,55,0.5)]">
+            <div className="w-9 h-9 rounded-full bg-gradient-to-b from-[#fff2c2] to-[#8a6b18] p-[1.5px] shrink-0 shadow-[0_0_18px_rgba(212,175,55,0.55)]">
               <div className="w-full h-full rounded-full bg-[#171108] flex items-center justify-center">
                 <FaCrown className="text-[#ffd966] text-sm" />
               </div>
             </div>
             <div className="flex flex-col leading-tight min-w-0">
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 flex-wrap">
                 <h1 className="text-sm sm:text-base font-black uppercase tracking-[0.18em] gold-text truncate">
                   {es ? "Minas del Coliseo" : "Colosseum Mines"}
                 </h1>
                 {inRound && revealedCount >= 3 && (
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/60 text-[10px] font-black uppercase tracking-wider text-emerald-300 animate-pulse">
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/65 text-[10px] font-black uppercase tracking-wider text-emerald-300 animate-pulse">
                     <FaFire className="text-amber-300" />
                     {revealedCount} {es ? "racha" : "streak"}
+                  </span>
+                )}
+                {autoRunning && (
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#3a280a] border border-[#ffd966]/70 text-[10px] font-black uppercase tracking-wider text-[#fff2c2] animate-pulse">
+                    <FaRobot />
+                    AUTO {autoRoundsLeft < 0 ? "∞" : `· ${autoRoundsLeft}`}
                   </span>
                 )}
               </div>
               <span className="text-[10px] uppercase tracking-[0.18em] text-[#a59574] font-semibold truncate">
                 {es
-                  ? "Hipogeo Imperial · 25 Losas · Provably Fair · 99% RTP"
-                  : "Imperial Hypogeum · 25 Stone Slabs · Provably Fair · 99% RTP"}
+                  ? "Hipogeo Imperial · Manual & Auto Patrón · Provably Fair · 99% RTP"
+                  : "Imperial Hypogeum · Manual & Auto Pattern · Provably Fair · 99% RTP"}
               </span>
             </div>
           </div>
 
           {/* Live Gems & Mines Telemetry Pills */}
           <div className="flex items-center gap-2 shrink-0">
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#0a2117] border border-emerald-400/50 text-xs font-mono tabular-nums font-black text-emerald-300 shadow-[0_0_12px_rgba(16,185,129,0.2)]">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#0a2117] border border-emerald-400/55 text-xs font-mono tabular-nums font-black text-emerald-300 shadow-[0_0_12px_rgba(16,185,129,0.22)]">
               <GiDiamondHard className="text-emerald-400 text-sm" />
               <span>
                 {gemsLeft}/{totalGems}
               </span>
             </div>
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#2e1014] border border-[#ef4444]/55 text-xs font-mono tabular-nums font-black text-[#ff949c] shadow-[0_0_12px_rgba(239,68,68,0.2)]">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#2e1014] border border-[#ef4444]/55 text-xs font-mono tabular-nums font-black text-[#ff949c] shadow-[0_0_12px_rgba(239,68,68,0.22)]">
               <GiMineExplosion className="text-[#ff5964] text-sm" />
               <span>{activeMines}</span>
             </div>
@@ -515,8 +963,35 @@ const Mines = () => {
 
         {/* Body: Left Pro Control Panel + Right Cinematic Hypogeum 5x5 Vault */}
         <div className="flex flex-col-reverse lg:flex-row">
-          {/* ---------- LEFT: Pro Control Deck ---------- */}
-          <div className="lg:w-[348px] shrink-0 flex flex-col gap-4 p-4 sm:p-5 border-t lg:border-t-0 lg:border-r border-[#d4af37]/25 bg-gradient-to-b from-[#15100a] to-[#0d0a06]">
+          {/* ---------- LEFT: AAA Pro Control Deck ---------- */}
+          <div className="lg:w-[356px] shrink-0 flex flex-col gap-4 p-4 sm:p-5 border-t lg:border-t-0 lg:border-r border-[#d4af37]/25 bg-gradient-to-b from-[#16110b] to-[#0d0a06]">
+            {/* Manual vs Auto Pattern Mode Tabs */}
+            <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-[#090705] border border-[#3a2d18]">
+              {(["manual", "auto"] as const).map((mode) => {
+                const active = playMode === mode;
+                return (
+                  <button
+                    key={mode}
+                    type="button"
+                    disabled={controlsLocked}
+                    data-no-sfx
+                    onClick={() => {
+                      sound.play("chip");
+                      setPlayMode(mode);
+                    }}
+                    className={`py-2 px-3 rounded-lg text-xs font-black uppercase tracking-[0.14em] transition-all flex items-center justify-center gap-1.5 disabled:opacity-50 cursor-pointer ${
+                      active
+                        ? "bg-gradient-to-b from-[#e6ca6a] to-[#a67e1c] text-[#1a1204] shadow-[0_0_14px_rgba(212,175,55,0.42)]"
+                        : "text-[#a59574] hover:text-[#ffe9a8]"
+                    }`}
+                  >
+                    {mode === "auto" ? <FaRobot className="text-xs" /> : <FaDice className="text-xs" />}
+                    <span>{mode === "manual" ? "Manual" : es ? "Auto Patrón" : "Auto Pattern"}</span>
+                  </button>
+                );
+              })}
+            </div>
+
             {/* Bet Input */}
             <div className="flex flex-col gap-2">
               <div className="flex items-center justify-between">
@@ -543,7 +1018,7 @@ const Mines = () => {
                   id="mines-bet"
                   type="number"
                   value={bet || ""}
-                  disabled={inRound}
+                  disabled={controlsLocked}
                   min={MIN_BET}
                   max={MAX_BET}
                   placeholder="100"
@@ -568,7 +1043,7 @@ const Mines = () => {
                   <button
                     key={q.label}
                     type="button"
-                    disabled={inRound}
+                    disabled={controlsLocked}
                     data-no-sfx
                     onClick={() => {
                       sound.play("chip");
@@ -589,7 +1064,7 @@ const Mines = () => {
             </div>
 
             {/* Mines Count Selector: Presets + Precision 1..24 Slider */}
-            <div className="flex flex-col gap-2.5">
+            <div className="flex flex-col gap-2">
               <div className="flex items-center justify-between">
                 <span className="text-[11px] uppercase tracking-[0.2em] text-[#b9a77a] font-bold flex items-center gap-1.5">
                   <GiMineExplosion className="text-[#ff5964] text-sm" />
@@ -610,7 +1085,7 @@ const Mines = () => {
                     <button
                       key={n}
                       type="button"
-                      disabled={inRound}
+                      disabled={controlsLocked}
                       data-no-sfx
                       onClick={() => {
                         sound.play("chip");
@@ -628,11 +1103,10 @@ const Mines = () => {
                 })}
               </div>
 
-              {/* Precision Slider (allows any mine count 1..24) */}
-              <div className="flex items-center gap-2.5 px-1">
+              <div className="flex items-center gap-2.5 px-0.5">
                 <button
                   type="button"
-                  disabled={inRound || minesCount <= 1}
+                  disabled={controlsLocked || minesCount <= 1}
                   data-no-sfx
                   onClick={() => {
                     sound.play("chip");
@@ -648,14 +1122,14 @@ const Mines = () => {
                   min={1}
                   max={GRID_SIZE - 1}
                   value={minesCount}
-                  disabled={inRound}
+                  disabled={controlsLocked}
                   onChange={(e) => setMinesCount(Number(e.target.value))}
                   aria-label={t("mines.mines")}
                   className="flex-1 accent-[#d4af37] cursor-pointer disabled:opacity-45 h-1.5 rounded-lg bg-[#2a2114]"
                 />
                 <button
                   type="button"
-                  disabled={inRound || minesCount >= GRID_SIZE - 1}
+                  disabled={controlsLocked || minesCount >= GRID_SIZE - 1}
                   data-no-sfx
                   onClick={() => {
                     sound.play("chip");
@@ -667,63 +1141,301 @@ const Mines = () => {
                   +
                 </button>
               </div>
-
-              {/* Quick Risk/Reward Preview when Idle */}
-              {!inRound && (
-                <div className="grid grid-cols-2 gap-1.5 text-[11px]">
-                  <div className="px-2.5 py-1.5 rounded-xl bg-[#0a0806] border border-[#d4af37]/18 flex flex-col">
-                    <span className="text-[9px] uppercase tracking-wider text-[#9b8d6f] font-bold">
-                      {es ? "1ª gema segura" : "1st safe gem"}
-                    </span>
-                    <span className="font-mono font-black text-[#ffe9a8]">
-                      x{previewFirstMult.toFixed(2)}{" "}
-                      <span className="text-[10px] text-emerald-400/90 font-semibold">
-                        ({Math.round(((GRID_SIZE - minesCount) / GRID_SIZE) * 100)}%)
-                      </span>
-                    </span>
-                  </div>
-                  <div className="px-2.5 py-1.5 rounded-xl bg-[#0a0806] border border-[#d4af37]/18 flex flex-col">
-                    <span className="text-[9px] uppercase tracking-wider text-[#9b8d6f] font-bold">
-                      {es ? "Tablero completo" : "Full clear"}
-                    </span>
-                    <span className="font-mono font-black text-emerald-300 truncate">
-                      x{previewMaxMult >= 1000 ? `${(previewMaxMult / 1000).toFixed(1)}k` : previewMaxMult.toFixed(2)}
-                    </span>
-                  </div>
-                </div>
-              )}
             </div>
 
-            {/* Session History Strip */}
-            {roundHistory.length > 0 && (
-              <div className="flex flex-col gap-1.5 pt-1 border-t border-[#d4af37]/15">
-                <span className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#8a7d61]">
-                  {es ? "Últimas rondas" : "Recent rounds"}
-                </span>
-                <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-                  {roundHistory.map((item) => (
-                    <span
-                      key={item.id}
-                      className={`shrink-0 px-2 py-0.5 rounded-full text-[10px] font-mono font-black border ${
-                        item.type === "boom"
-                          ? "bg-[#2b1014] border-[#ef4444]/50 text-[#ff8a93]"
-                          : item.multiplier >= 5
-                          ? "bg-gradient-to-b from-[#45320d] to-[#231805] border-[#ffd966]/80 text-[#fff2c2]"
-                          : "bg-[#0e261b] border-emerald-500/50 text-emerald-300"
+            {/* AUTO PATTERN CONTROLS PANEL */}
+            {playMode === "auto" ? (
+              <div className="flex flex-col gap-2.5 rounded-xl bg-[#0b0907] border border-[#d4af37]/30 p-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[10px] font-black uppercase tracking-[0.18em] text-[#ffe9a8]">
+                    {es ? `Patrón (${autoPattern.length} losas)` : `Pattern (${autoPattern.length} tiles)`}
+                  </span>
+                  <button
+                    type="button"
+                    disabled={controlsLocked || autoPattern.length === 0}
+                    onClick={() => {
+                      sound.play("chip");
+                      setAutoPattern([]);
+                    }}
+                    className="inline-flex items-center gap-1 text-[10px] font-bold text-[#a59574] hover:text-red-300 disabled:opacity-40 cursor-pointer"
+                  >
+                    <FaEraser />
+                    <span>{es ? "Limpiar" : "Clear"}</span>
+                  </button>
+                </div>
+
+                {/* 1-Click Pro Pattern Presets */}
+                <div className="grid grid-cols-5 gap-1">
+                  {AUTO_PATTERN_PRESETS.map((preset) => (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      disabled={controlsLocked}
+                      data-no-sfx
+                      onClick={() => {
+                        sound.play("chip");
+                        setAutoPattern(preset.tiles.slice(0, maxSafeSelectable));
+                      }}
+                      className="py-1 px-1 rounded-lg bg-[#1c160d] hover:bg-[#2a2013] border border-[#3e3219] hover:border-[#d4af37] text-[10px] font-bold text-[#e6d5b2] truncate disabled:opacity-40 cursor-pointer"
+                    >
+                      {es ? preset.es : preset.en}
+                    </button>
+                  ))}
+                  <button
+                    type="button"
+                    disabled={controlsLocked}
+                    data-no-sfx
+                    onClick={() => {
+                      sound.play("chip");
+                      const count = Math.min(maxSafeSelectable, Math.max(2, autoPattern.length || 4));
+                      setAutoPattern(pickRandomPattern(count));
+                    }}
+                    className="py-1 px-1 rounded-lg bg-[#221a0e] hover:bg-[#312413] border border-[#d4af37]/45 text-[10px] font-black text-[#ffe9a8] disabled:opacity-40 cursor-pointer"
+                  >
+                    {es ? "Azar" : "Rand"}
+                  </button>
+                </div>
+
+                {/* Live Pattern Odds Preview */}
+                <div className="grid grid-cols-3 gap-1.5 text-center">
+                  <div className="rounded-lg bg-[#130f0a] border border-[#2d2416] py-1.5 px-1">
+                    <div className="text-[9px] uppercase text-[#8a7d61] font-bold">Mult.</div>
+                    <div className="font-mono font-black text-xs text-[#ffe9a8]">
+                      x{patternMult.toFixed(2)}
+                    </div>
+                  </div>
+                  <div className="rounded-lg bg-[#130f0a] border border-[#2d2416] py-1.5 px-1">
+                    <div className="text-[9px] uppercase text-[#8a7d61] font-bold">
+                      {es ? "Éxito" : "Odds"}
+                    </div>
+                    <div className="font-mono font-black text-xs text-emerald-300">
+                      {patternSurvivePct}%
+                    </div>
+                  </div>
+                  <div className="rounded-lg bg-[#130f0a] border border-[#2d2416] py-1.5 px-1">
+                    <div className="text-[9px] uppercase text-[#8a7d61] font-bold">
+                      {es ? "Premio" : "Win"}
+                    </div>
+                    <div className="font-mono font-black text-xs text-emerald-200 truncate">
+                      <Monetary value={patternPayout} showFraction={false} />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Rounds Count & Options */}
+                <div className="flex flex-col gap-1.5 pt-1 border-t border-[#d4af37]/15">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[10px] uppercase tracking-wider text-[#9b8d6f] font-bold">
+                      {es ? "Rondas" : "Rounds"}
+                    </span>
+                    <div className="flex items-center gap-1">
+                      {AUTO_ROUND_OPTIONS.map((opt) => {
+                        const sel = autoRoundsTarget === opt.count;
+                        return (
+                          <button
+                            key={opt.label}
+                            type="button"
+                            disabled={controlsLocked}
+                            data-no-sfx
+                            onClick={() => {
+                              sound.play("chip");
+                              setAutoRoundsTarget(opt.count);
+                            }}
+                            className={`px-2 py-0.5 rounded text-[10px] font-mono font-black border cursor-pointer disabled:opacity-45 ${
+                              sel
+                                ? "bg-[#d4af37] text-[#1a1204] border-[#fff2c2]"
+                                : "bg-[#17120c] text-[#b9a77a] border-[#382d1b] hover:border-[#d4af37]/60"
+                            }`}
+                          >
+                            {opt.count < 0 ? <FaInfinity className="inline" /> : opt.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-1.5">
+                    <button
+                      type="button"
+                      disabled={controlsLocked}
+                      data-no-sfx
+                      onClick={() => {
+                        sound.play("chip");
+                        setAutoTurbo((v) => !v);
+                      }}
+                      className={`py-1.5 px-2 rounded-lg border text-[10px] font-black uppercase tracking-wider flex items-center justify-center gap-1 cursor-pointer disabled:opacity-45 ${
+                        autoTurbo
+                          ? "bg-[#382409] border-[#fbbf24] text-[#fde68a]"
+                          : "bg-[#15110b] border-[#332919] text-[#9b8d6f]"
                       }`}
                     >
-                      {item.type === "boom"
-                        ? "💥"
-                        : `x${item.multiplier.toFixed(2)}`}
-                    </span>
-                  ))}
+                      <FaBolt />
+                      <span>Turbo</span>
+                    </button>
+                    <button
+                      type="button"
+                      disabled={controlsLocked}
+                      data-no-sfx
+                      onClick={() => {
+                        sound.play("chip");
+                        setAutoStopOnWin((v) => !v);
+                      }}
+                      className={`py-1.5 px-2 rounded-lg border text-[10px] font-black uppercase tracking-wider flex items-center justify-center gap-1 cursor-pointer disabled:opacity-45 ${
+                        autoStopOnWin
+                          ? "bg-emerald-950/80 border-emerald-400/75 text-emerald-200"
+                          : "bg-[#15110b] border-[#332919] text-[#9b8d6f]"
+                      }`}
+                    >
+                      <FaCrown />
+                      <span>{es ? "Parar si gano" : "Stop on win"}</span>
+                    </button>
+                  </div>
                 </div>
+              </div>
+            ) : (
+              /* Manual Mode Quick Preview + Target Cashout Indicator */
+              <div className="flex flex-col gap-2">
+                {!inRound && (
+                  <div className="grid grid-cols-2 gap-1.5 text-[11px]">
+                    <div className="px-2.5 py-1.5 rounded-xl bg-[#0a0806] border border-[#d4af37]/20 flex flex-col">
+                      <span className="text-[9px] uppercase tracking-wider text-[#9b8d6f] font-bold">
+                        {es ? "1ª gema segura" : "1st safe gem"}
+                      </span>
+                      <span className="font-mono font-black text-[#ffe9a8]">
+                        x{previewFirstMult.toFixed(2)}{" "}
+                        <span className="text-[10px] text-emerald-400/90 font-semibold">
+                          ({Math.round(((GRID_SIZE - minesCount) / GRID_SIZE) * 100)}%)
+                        </span>
+                      </span>
+                    </div>
+                    <div className="px-2.5 py-1.5 rounded-xl bg-[#0a0806] border border-[#d4af37]/20 flex flex-col">
+                      <span className="text-[9px] uppercase tracking-wider text-[#9b8d6f] font-bold">
+                        {es ? "Tablero completo" : "Full clear"}
+                      </span>
+                      <span className="font-mono font-black text-emerald-300 truncate">
+                        x
+                        {previewMaxMult >= 1000
+                          ? `${(previewMaxMult / 1000).toFixed(1)}k`
+                          : previewMaxMult.toFixed(2)}
+                      </span>
+                    </div>
+                  </div>
+                )}
+
+                {targetCashoutStep !== null && (
+                  <div className="flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-[#1f1809] border border-[#ffd966]/55 text-[11px]">
+                    <span className="flex items-center gap-1.5 font-bold text-[#ffe9a8]">
+                      <FaBullseye className="text-[#ffd966]" />
+                      {es
+                        ? `Auto-cobro en #${targetCashoutStep} (x${multiplierFor(
+                            targetCashoutStep,
+                            activeMines
+                          ).toFixed(2)})`
+                        : `Auto-cashout at #${targetCashoutStep} (x${multiplierFor(
+                            targetCashoutStep,
+                            activeMines
+                          ).toFixed(2)})`}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setTargetCashoutStep(null)}
+                      className="text-[#b9a77a] hover:text-white text-xs font-bold cursor-pointer"
+                    >
+                      ✕
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Session Telemetry + Recent Rounds */}
+            {sessionStats.rounds > 0 && (
+              <div className="flex flex-col gap-2 pt-2 border-t border-[#d4af37]/15">
+                <div className="grid grid-cols-3 gap-1.5 text-center">
+                  <div className="rounded-lg bg-[#0b0907] border border-[#2c2316] py-1 px-1">
+                    <div className="text-[8px] uppercase tracking-wider text-[#8a7d61] font-bold">
+                      {es ? "Victorias" : "Wins"}
+                    </div>
+                    <div className="font-mono font-black text-[11px] text-[#e7ddc8]">
+                      {sessionStats.wins}/{sessionStats.rounds}
+                    </div>
+                  </div>
+                  <div className="rounded-lg bg-[#0b0907] border border-[#2c2316] py-1 px-1">
+                    <div className="text-[8px] uppercase tracking-wider text-[#8a7d61] font-bold flex items-center justify-center gap-0.5">
+                      <FaTrophy className="text-[#d4af37] text-[8px]" />
+                      {es ? "Mejor" : "Best"}
+                    </div>
+                    <div className="font-mono font-black text-[11px] text-[#ffe9a8]">
+                      x{sessionStats.bestMult.toFixed(2)}
+                    </div>
+                  </div>
+                  <div className="rounded-lg bg-[#0b0907] border border-[#2c2316] py-1 px-1">
+                    <div className="text-[8px] uppercase tracking-wider text-[#8a7d61] font-bold">
+                      {es ? "Sesión" : "Net"}
+                    </div>
+                    <div
+                      className={`font-mono font-black text-[11px] truncate ${
+                        sessionStats.netProfit >= 0 ? "text-emerald-300" : "text-[#ff8a93]"
+                      }`}
+                    >
+                      {sessionStats.netProfit >= 0 ? "+" : "-"}$
+                      {Math.abs(sessionStats.netProfit).toFixed(0)}
+                    </div>
+                  </div>
+                </div>
+
+                {roundHistory.length > 0 && (
+                  <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+                    {roundHistory.map((item) => (
+                      <span
+                        key={item.id}
+                        className={`shrink-0 px-2 py-0.5 rounded-full text-[10px] font-mono font-black border ${
+                          item.type === "boom"
+                            ? "bg-[#2b1014] border-[#ef4444]/50 text-[#ff8a93]"
+                            : item.multiplier >= 5
+                            ? "bg-gradient-to-b from-[#45320d] to-[#231805] border-[#ffd966]/80 text-[#fff2c2]"
+                            : "bg-[#0e261b] border-emerald-500/50 text-emerald-300"
+                        }`}
+                      >
+                        {item.type === "boom" ? "💥" : `x${item.multiplier.toFixed(2)}`}
+                      </span>
+                    ))}
+                  </div>
+                )}
               </div>
             )}
 
             {/* Primary Action Buttons */}
             <div className="flex flex-col gap-2.5 mt-auto pt-2 border-t border-[#d4af37]/18">
-              {inRound && game ? (
+              {autoRunning ? (
+                <button
+                  type="button"
+                  onClick={stopAutoSession}
+                  className="w-full py-4 px-4 rounded-xl font-black uppercase tracking-[0.15em] text-sm sm:text-base text-white bg-gradient-to-r from-[#b91c1c] via-[#ef4444] to-[#b91c1c] border border-red-300/70 shadow-[0_0_26px_rgba(239,68,68,0.5)] hover:brightness-110 active:scale-[0.98] flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  <FaStop />
+                  <span>
+                    {es ? "Detener Auto" : "Stop Auto"}{" "}
+                    {autoRoundsLeft > 0 ? `(${autoRoundsLeft})` : "(∞)"}
+                  </span>
+                </button>
+              ) : playMode === "auto" && !inRound ? (
+                <button
+                  type="button"
+                  onClick={startAutoSession}
+                  disabled={!canStart || autoPattern.length === 0}
+                  className="w-full py-4 px-4 rounded-xl font-black uppercase tracking-[0.14em] text-sm sm:text-base text-[#1a1204] bg-gradient-to-r from-[#b8901f] via-[#ffe28a] to-[#b8901f] bg-[length:200%_100%] hover:bg-[position:100%_0] border border-[#fff2c2]/80 shadow-[0_10px_28px_rgba(212,175,55,0.45)] transition-all active:scale-[0.98] disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  <FaPlay className="text-xs" />
+                  <span>
+                    {autoPattern.length === 0
+                      ? es
+                        ? "Elegí losas en el tablero"
+                        : "Pick pattern on board"
+                      : `${es ? "Iniciar Auto" : "Start Auto"} · x${patternMult.toFixed(2)}`}
+                  </span>
+                </button>
+              ) : inRound && game ? (
                 <>
                   <button
                     type="button"
@@ -731,7 +1443,7 @@ const Mines = () => {
                     disabled={game.revealed.length === 0 || loading}
                     className={`w-full py-3.5 px-4 rounded-xl font-black uppercase tracking-[0.12em] text-sm sm:text-base transition-all border flex flex-col items-center justify-center gap-0.5 cursor-pointer ${
                       game.revealed.length > 0
-                        ? "bg-gradient-to-r from-emerald-600 via-emerald-400 to-emerald-600 bg-[length:200%_100%] hover:bg-[position:100%_0] text-[#051a10] border-emerald-100/80 shadow-[0_0_30px_rgba(16,185,129,0.52)] active:scale-[0.98]"
+                        ? "bg-gradient-to-r from-emerald-600 via-emerald-400 to-emerald-600 bg-[length:200%_100%] hover:bg-[position:100%_0] text-[#051a10] border-emerald-100/85 shadow-[0_0_32px_rgba(16,185,129,0.56)] active:scale-[0.98]"
                         : "bg-[#1d170f] text-[#9b8d6f] border-[#3e3219] cursor-not-allowed"
                     }`}
                   >
@@ -769,7 +1481,7 @@ const Mines = () => {
                   type="button"
                   onClick={handleStart}
                   disabled={!canStart}
-                  className="w-full py-4 px-4 rounded-xl font-black uppercase tracking-[0.16em] text-sm sm:text-base text-[#1a1204] bg-gradient-to-r from-[#b8901f] via-[#ffe28a] to-[#b8901f] bg-[length:200%_100%] hover:bg-[position:100%_0] border border-[#fff2c2]/75 shadow-[0_10px_28px_rgba(212,175,55,0.42)] transition-all duration-500 active:scale-[0.98] disabled:opacity-40 disabled:cursor-not-allowed disabled:shadow-none cursor-pointer"
+                  className="w-full py-4 px-4 rounded-xl font-black uppercase tracking-[0.16em] text-sm sm:text-base text-[#1a1204] bg-gradient-to-r from-[#b8901f] via-[#ffe28a] to-[#b8901f] bg-[length:200%_100%] hover:bg-[position:100%_0] border border-[#fff2c2]/80 shadow-[0_10px_28px_rgba(212,175,55,0.44)] transition-all duration-500 active:scale-[0.98] disabled:opacity-40 disabled:cursor-not-allowed disabled:shadow-none cursor-pointer"
                 >
                   {loading
                     ? t("games.loading")
@@ -780,25 +1492,33 @@ const Mines = () => {
               )}
 
               <span className="hidden sm:block text-[10px] text-center text-[#8d7f63] font-semibold">
-                {inRound
+                {autoRunning
+                  ? es
+                    ? "Espacio = Detener Auto-Juego"
+                    : "Space = Stop Autoplay"
+                  : playMode === "auto"
+                  ? es
+                    ? "Tocá las losas para armar tu patrón · Espacio = Iniciar"
+                    : "Click tiles to paint your pattern · Space = Start"
+                  : inRound
                   ? es
                     ? "Espacio = Cobrar · R = Losa al azar"
                     : "Space = Cashout · R = Random tile"
                   : es
-                  ? "Espacio = Empezar ronda al instante"
-                  : "Space = Instant start round"}
+                  ? "Espacio = Empezar · Clic en la escalera = Auto-cobro"
+                  : "Space = Start · Click ladder step = Auto-cashout"}
               </span>
             </div>
           </div>
 
           {/* ---------- RIGHT: Cinematic Hypogeum 5x5 Vault Arena ---------- */}
-          <div className="flex-1 flex flex-col gap-3.5 p-3.5 sm:p-6 relative overflow-hidden bg-[#090705]">
+          <div className="flex-1 flex flex-col gap-3 p-3.5 sm:p-6 relative overflow-hidden bg-[#090705]">
             {/* Painterly Underground Colosseum Hypogeum Backdrop */}
             <img
               src={MINES_ASSETS.backdrop}
               alt=""
               draggable={false}
-              className="absolute inset-0 w-full h-full object-cover object-center select-none pointer-events-none opacity-80"
+              className="absolute inset-0 w-full h-full object-cover object-center select-none pointer-events-none opacity-82"
             />
 
             {/* Animated Flickering Torch Glows on Left & Right Hypogeum Arches */}
@@ -806,7 +1526,7 @@ const Mines = () => {
               className="slot-brazier-flame absolute left-[5%] top-[34%] w-36 h-36 rounded-full pointer-events-none blur-2xl"
               style={{
                 background:
-                  "radial-gradient(circle, rgba(255,165,45,0.34) 0%, rgba(210,80,15,0.12) 55%, transparent 75%)",
+                  "radial-gradient(circle, rgba(255,165,45,0.36) 0%, rgba(210,80,15,0.14) 55%, transparent 75%)",
               }}
             />
             <div
@@ -814,7 +1534,7 @@ const Mines = () => {
               style={{
                 animationDelay: "0.3s",
                 background:
-                  "radial-gradient(circle, rgba(255,165,45,0.34) 0%, rgba(210,80,15,0.12) 55%, transparent 75%)",
+                  "radial-gradient(circle, rgba(255,165,45,0.36) 0%, rgba(210,80,15,0.14) 55%, transparent 75%)",
               }}
             />
 
@@ -827,7 +1547,7 @@ const Mines = () => {
                   animate={{
                     y: [-10, -210],
                     x: [0, e.id % 2 === 0 ? 12 : -12, 0],
-                    opacity: [0, 0.85, 0],
+                    opacity: [0, 0.88, 0],
                     scale: [0.5, 1.15, 0.3],
                   }}
                   transition={{
@@ -848,17 +1568,21 @@ const Mines = () => {
 
             {/* Dynamic Tension & Outcome Atmosphere Vignette */}
             <div
-              className="absolute inset-0 pointer-events-none transition-all duration-500"
+              className={`absolute inset-0 pointer-events-none transition-all duration-500 ${
+                highTension ? "animate-pulse" : ""
+              }`}
               style={{
                 background:
                   lastResult?.type === "boom"
-                    ? "radial-gradient(62% 62% at 50% 48%, rgba(220,38,38,0.28), rgba(7,4,4,0.8) 84%)"
+                    ? "radial-gradient(62% 62% at 50% 48%, rgba(220,38,38,0.3), rgba(7,4,4,0.82) 84%)"
                     : lastResult?.type === "cashout"
-                    ? "radial-gradient(62% 62% at 50% 48%, rgba(16,185,129,0.22), rgba(7,6,4,0.76) 84%)"
+                    ? "radial-gradient(62% 62% at 50% 48%, rgba(16,185,129,0.24), rgba(7,6,4,0.76) 84%)"
+                    : highTension
+                    ? "radial-gradient(56% 58% at 50% 48%, rgba(245,158,11,0.16), rgba(35,8,8,0.82) 86%)"
                     : streakHeat > 0
                     ? `radial-gradient(62% 62% at 50% 48%, rgba(16,185,129,${(
                         0.08 +
-                        streakHeat * 0.14
+                        streakHeat * 0.15
                       ).toFixed(2)}), rgba(7,6,4,0.78) 84%)`
                     : "radial-gradient(62% 62% at 50% 48%, rgba(14,10,6,0.34), rgba(6,5,4,0.8) 85%)",
               }}
@@ -869,7 +1593,7 @@ const Mines = () => {
               <div
                 className={`rounded-xl px-2.5 sm:px-3 py-2 border backdrop-blur-md flex flex-col items-center justify-center transition-all ${
                   inRound && game && game.revealed.length > 0
-                    ? "bg-[#1e170a]/90 border-[#ffd966]/70 shadow-[0_0_18px_rgba(212,175,55,0.24)]"
+                    ? "bg-[#1e170a]/92 border-[#ffd966]/75 shadow-[0_0_20px_rgba(212,175,55,0.28)]"
                     : "bg-[#0e0b08]/88 border-[#382b17]"
                 }`}
               >
@@ -877,13 +1601,20 @@ const Mines = () => {
                   {es ? "Actual" : "Current"}
                 </span>
                 <span className="font-mono tabular-nums font-black text-base sm:text-lg text-[#fff2c2]">
-                  x{(game ? game.currentMultiplier : lastResult?.multiplier || 1).toFixed(2)}
+                  x
+                  {(game
+                    ? game.currentMultiplier
+                    : playMode === "auto" && autoPattern.length > 0 && !roundOver
+                    ? patternMult
+                    : lastResult?.multiplier || 1
+                  ).toFixed(2)}
                 </span>
               </div>
 
               <div className="rounded-xl px-2.5 sm:px-3 py-2 bg-[#0e0b08]/88 border border-[#382b17] backdrop-blur-md flex flex-col items-center justify-center">
-                <span className="text-[9px] sm:text-[10px] uppercase tracking-[0.18em] text-[#a59574] font-bold">
-                  {t("mines.next")} ({nextSafePct}%)
+                <span className="text-[9px] sm:text-[10px] uppercase tracking-[0.16em] text-[#a59574] font-bold truncate">
+                  {t("mines.next")} ·{" "}
+                  <span className="text-emerald-300">+${nextTileProfitDelta.toFixed(0)}</span>
                 </span>
                 <span className="font-mono tabular-nums font-black text-base sm:text-lg text-[#ffd966]">
                   x{(game ? game.nextMultiplier : previewFirstMult).toFixed(2)}
@@ -893,7 +1624,7 @@ const Mines = () => {
               <div
                 className={`rounded-xl px-2.5 sm:px-3 py-2 border backdrop-blur-md flex flex-col items-center justify-center transition-all ${
                   (inRound && game && game.revealed.length > 0) || lastResult?.type === "cashout"
-                    ? "bg-[#0a2117]/90 border-emerald-400/65 shadow-[0_0_18px_rgba(16,185,129,0.26)]"
+                    ? "bg-[#0a2117]/92 border-emerald-400/70 shadow-[0_0_20px_rgba(16,185,129,0.3)]"
                     : "bg-[#0e0b08]/88 border-[#382b17]"
                 }`}
               >
@@ -901,83 +1632,141 @@ const Mines = () => {
                   {t("games.payout")}
                 </span>
                 <span className="font-mono tabular-nums font-black text-base sm:text-lg text-emerald-300 truncate max-w-full">
-                  <Monetary
-                    value={displayPayout}
-                    showFraction={displayPayout % 1 !== 0}
-                  />
+                  <Monetary value={displayPayout} showFraction={displayPayout % 1 !== 0} />
                 </span>
               </div>
             </div>
 
-            {/* Live Multiplier Step Progression Ladder */}
+            {/* Live Safe vs. Danger Probability Heat Bar */}
+            <div className="relative z-10 w-full max-w-[540px] mx-auto flex flex-col gap-1">
+              <div className="flex items-center justify-between text-[10px] font-mono font-bold px-0.5">
+                <span className="text-emerald-300">
+                  {es ? "Segura" : "Safe"} {nextSafePct}%
+                </span>
+                {playMode === "auto" && !inRound ? (
+                  <span className="text-[#ffe9a8] uppercase font-sans tracking-wider text-[9px] font-black">
+                    {es
+                      ? "Tocá losas para pintar tu patrón"
+                      : "Tap slabs to paint your pattern"}
+                  </span>
+                ) : (
+                  <span className="text-[#8a7d61] uppercase font-sans tracking-wider text-[9px]">
+                    {es ? "Clic en escalera = Auto-cobro" : "Click ladder = Auto-cashout"}
+                  </span>
+                )}
+                <span className="text-[#ff8a93]">
+                  {es ? "Mina" : "Mine"} {100 - nextSafePct}%
+                </span>
+              </div>
+              <div className="w-full h-1.5 rounded-full bg-[#1a120c]/90 overflow-hidden flex border border-[#3a2d18]">
+                <div
+                  className="h-full bg-gradient-to-r from-emerald-600 to-emerald-300 transition-all duration-400 shadow-[0_0_10px_rgba(52,211,153,0.55)]"
+                  style={{ width: `${nextSafePct}%` }}
+                />
+                <div
+                  className="h-full bg-gradient-to-r from-[#dc2626] to-[#ef4444] transition-all duration-400"
+                  style={{ width: `${100 - nextSafePct}%` }}
+                />
+              </div>
+            </div>
+
+            {/* Interactive Multiplier Step Progression Ladder (click step to toggle Auto-Cashout Target) */}
             <div className="relative z-10 w-full max-w-[540px] mx-auto">
-              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-1 px-1">
+              <div
+                ref={ladderContainerRef}
+                className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-1 px-1"
+              >
                 {ladder.map((item) => {
                   const completed = item.step <= revealedCount;
                   const isNext = item.step === revealedCount + 1 && inRound;
+                  const isTarget = playMode === "manual" && targetCashoutStep === item.step;
                   return (
-                    <div
+                    <button
                       key={item.step}
+                      type="button"
+                      data-no-sfx
                       ref={(el) => {
                         ladderStepRefs.current[item.step] = el;
                       }}
-                      className={`shrink-0 px-2.5 py-1 rounded-lg border font-mono text-[10px] sm:text-[11px] flex items-center gap-1.5 transition-all backdrop-blur-sm ${
+                      onClick={() => {
+                        if (playMode !== "manual" || autoRunning) return;
+                        sound.play("chip");
+                        setTargetCashoutStep((prev) => (prev === item.step ? null : item.step));
+                      }}
+                      title={
+                        es
+                          ? `Auto-cobrar al revelar gema #${item.step} (x${item.multiplier.toFixed(2)})`
+                          : `Auto-cashout at gem #${item.step} (x${item.multiplier.toFixed(2)})`
+                      }
+                      className={`shrink-0 px-2.5 py-1 rounded-lg border font-mono text-[10px] sm:text-[11px] flex items-center gap-1.5 transition-all backdrop-blur-sm cursor-pointer ${
                         completed
-                          ? "bg-emerald-950/85 border-emerald-400/70 text-emerald-200 shadow-[0_0_10px_rgba(16,185,129,0.3)]"
+                          ? "bg-emerald-950/88 border-emerald-400/75 text-emerald-200 shadow-[0_0_10px_rgba(16,185,129,0.32)]"
+                          : isTarget
+                          ? "bg-gradient-to-b from-[#4d350b]/95 to-[#291b05]/95 border-[#fff2c2] text-[#fff6cc] ring-1 ring-[#ffd966] shadow-[0_0_16px_rgba(255,215,0,0.55)]"
                           : isNext
                           ? "bg-gradient-to-b from-[#3d2d0d]/95 to-[#221706]/95 border-[#ffe9a8] text-[#fff4cc] scale-105 shadow-[0_0_14px_rgba(255,215,0,0.45)]"
-                          : "bg-[#110d08]/80 border-[#342817] text-[#9b8d6f]"
+                          : "bg-[#110d08]/82 border-[#342817] text-[#9b8d6f] hover:border-[#d4af37]/60 hover:text-[#ffe9a8]"
                       }`}
                     >
-                      <span className="text-[9px] opacity-75">
-                        {completed ? "✓" : `#${item.step}`}
+                      <span className="text-[9px] opacity-80">
+                        {completed ? "✓" : isTarget ? "🎯" : `#${item.step}`}
                       </span>
                       <span className="font-black">x{item.multiplier.toFixed(2)}</span>
-                    </div>
+                    </button>
                   );
                 })}
               </div>
             </div>
 
-            {/* Ornate Gilded 5x5 Stone Vault Board */}
+            {/* Ornate Gilded 5x5 Stone Vault Board + 60 FPS Canvas VFX Engine */}
             <motion.div
               key={`board-shake-${boomShakeSeq}`}
               animate={
                 boomShakeSeq > 0
-                  ? { x: [0, -10, 10, -7, 7, -3, 3, 0], y: [0, -4, 4, -2, 2, 0] }
+                  ? { x: [0, -11, 11, -8, 8, -4, 4, 0], y: [0, -5, 5, -3, 3, 0] }
                   : { x: 0, y: 0 }
               }
-              transition={{ duration: 0.44 }}
-              className={`relative z-10 w-full max-w-[520px] mx-auto bg-gradient-to-b from-[#231a0d]/92 via-[#130e08]/95 to-[#0a0805]/95 backdrop-blur-sm p-3 sm:p-4 rounded-2xl sm:rounded-3xl border-2 transition-colors duration-300 shadow-[inset_0_0_46px_rgba(0,0,0,0.96),0_22px_50px_rgba(0,0,0,0.85)] ${
+              transition={{ duration: 0.45 }}
+              className={`relative z-10 w-full max-w-[520px] mx-auto bg-gradient-to-b from-[#261c0e]/94 via-[#140f09]/96 to-[#0a0805]/96 backdrop-blur-sm p-3 sm:p-4 rounded-2xl sm:rounded-3xl border-2 transition-colors duration-300 shadow-[inset_0_0_48px_rgba(0,0,0,0.96),0_24px_54px_rgba(0,0,0,0.88)] ${
                 lastResult?.type === "boom"
-                  ? "border-[#ef4444]/80 shadow-[0_0_45px_rgba(220,38,38,0.35),inset_0_0_46px_rgba(0,0,0,0.96)]"
+                  ? "border-[#ef4444]/85 shadow-[0_0_48px_rgba(220,38,38,0.42),inset_0_0_48px_rgba(0,0,0,0.96)]"
                   : lastResult?.type === "cashout"
-                  ? "border-emerald-400/80 shadow-[0_0_45px_rgba(16,185,129,0.32),inset_0_0_46px_rgba(0,0,0,0.96)]"
-                  : "border-[#d4af37]/60"
+                  ? "border-emerald-400/85 shadow-[0_0_48px_rgba(16,185,129,0.36),inset_0_0_48px_rgba(0,0,0,0.96)]"
+                  : playMode === "auto" && !inRound
+                  ? "border-[#ffe28a]/80 shadow-[0_0_32px_rgba(212,175,55,0.24),inset_0_0_48px_rgba(0,0,0,0.96)]"
+                  : "border-[#d4af37]/65"
               }`}
             >
-              {/* Engraved Antique Gold Corner Rivets */}
-              <span className="absolute top-2 left-2 w-2 h-2 rounded-full bg-gradient-to-br from-[#fff2c2] to-[#7a5b14] shadow-sm pointer-events-none" />
-              <span className="absolute top-2 right-2 w-2 h-2 rounded-full bg-gradient-to-br from-[#fff2c2] to-[#7a5b14] shadow-sm pointer-events-none" />
-              <span className="absolute bottom-2 left-2 w-2 h-2 rounded-full bg-gradient-to-br from-[#fff2c2] to-[#7a5b14] shadow-sm pointer-events-none" />
-              <span className="absolute bottom-2 right-2 w-2 h-2 rounded-full bg-gradient-to-br from-[#fff2c2] to-[#7a5b14] shadow-sm pointer-events-none" />
+              {/* Sculpted Antique Gold Corner Rivets */}
+              <span className="absolute top-2 left-2 w-2.5 h-2.5 rounded-full bg-gradient-to-br from-[#fff5cc] to-[#7a5b14] shadow-sm pointer-events-none" />
+              <span className="absolute top-2 right-2 w-2.5 h-2.5 rounded-full bg-gradient-to-br from-[#fff5cc] to-[#7a5b14] shadow-sm pointer-events-none" />
+              <span className="absolute bottom-2 left-2 w-2.5 h-2.5 rounded-full bg-gradient-to-br from-[#fff5cc] to-[#7a5b14] shadow-sm pointer-events-none" />
+              <span className="absolute bottom-2 right-2 w-2.5 h-2.5 rounded-full bg-gradient-to-br from-[#fff5cc] to-[#7a5b14] shadow-sm pointer-events-none" />
 
-              {/* 5x5 Interactive Stone Grid */}
-              <div className="grid grid-cols-5 gap-2 sm:gap-2.5">
-                {tiles.map((state, i) => (
-                  <MineTile
-                    key={i}
-                    index={i}
-                    state={state}
-                    inRound={inRound}
-                    roundOver={roundOver}
-                    isRevealing={revealing === i}
-                    isTargeted={targetedTile === i}
-                    rippleDelay={rippleDelayFromTile(i, blastEpicenter)}
-                    popMultiplier={tilePopMult[i] ?? null}
-                    onSelect={handleReveal}
-                  />
-                ))}
+              {/* 5x5 Interactive 3D Stone Grid + 60 FPS Canvas Particle/Blast Overlay */}
+              <div className="relative">
+                <div className="grid grid-cols-5 gap-2 sm:gap-2.5">
+                  {tiles.map((state, i) => (
+                    <MineTile
+                      key={i}
+                      index={i}
+                      roundSeq={roundSeq}
+                      state={state}
+                      inRound={inRound && !autoRunning}
+                      roundOver={roundOver}
+                      isRevealing={revealing === i}
+                      isTargeted={targetedTile === i}
+                      autoMode={playMode === "auto" && !autoRunning}
+                      autoOrder={autoOrderMap[i] ?? null}
+                      rippleDelay={rippleDelayFromTile(i, blastEpicenter)}
+                      popMultiplier={tilePopMult[i] ?? null}
+                      onSelect={handleTileClick}
+                    />
+                  ))}
+                </div>
+
+                {/* High-FPS HTML5 Canvas VFX Overlay (Emerald bursts, flying energy orbs, Greek-Fire blasts!) */}
+                <MinesCanvasFX ref={fxRef} />
               </div>
 
               {/* Celebratory Floating Victory Crest Card (dismissible to inspect solved board) */}
@@ -996,7 +1785,7 @@ const Mines = () => {
                       exit={{ scale: 0.8, opacity: 0 }}
                       transition={{ type: "spring", stiffness: 260, damping: 18 }}
                       onClick={(e) => e.stopPropagation()}
-                      className="relative flex flex-col items-center text-center px-6 py-5 rounded-2xl bg-gradient-to-b from-[#172c21]/96 via-[#0d1c14]/96 to-[#08120c]/96 border-2 border-emerald-300/85 shadow-[0_0_50px_rgba(16,185,129,0.55),inset_0_2px_12px_rgba(167,243,208,0.22)] max-w-[310px] w-full"
+                      className="relative flex flex-col items-center text-center px-6 py-5 rounded-2xl bg-gradient-to-b from-[#172c21]/96 via-[#0d1c14]/96 to-[#08120c]/96 border-2 border-emerald-300/85 shadow-[0_0_50px_rgba(16,185,129,0.58),inset_0_2px_12px_rgba(167,243,208,0.22)] max-w-[310px] w-full"
                     >
                       <button
                         type="button"
@@ -1007,7 +1796,7 @@ const Mines = () => {
                         ✕
                       </button>
 
-                      <div className="w-12 h-12 rounded-full bg-gradient-to-b from-[#fff2c2] to-[#b58316] p-[2px] shadow-[0_0_24px_rgba(255,215,0,0.65)] mb-2">
+                      <div className="w-12 h-12 rounded-full bg-gradient-to-b from-[#fff2c2] to-[#b58316] p-[2px] shadow-[0_0_24px_rgba(255,215,0,0.68)] mb-2">
                         <img
                           src={MINES_ASSETS.gem}
                           alt="Emerald"
@@ -1025,7 +1814,7 @@ const Mines = () => {
                           : "BOUNTY SECURED!"}
                       </span>
 
-                      <span className="mt-1 font-mono font-black text-3xl sm:text-4xl text-[#fff5cc] drop-shadow-[0_0_16px_rgba(255,215,0,0.6)]">
+                      <span className="mt-1 font-mono font-black text-3xl sm:text-4xl text-[#fff5cc] drop-shadow-[0_0_16px_rgba(255,215,0,0.65)]">
                         x{lastResult.multiplier?.toFixed(2)}
                       </span>
 
@@ -1049,7 +1838,8 @@ const Mines = () => {
                           type="button"
                           onClick={() => {
                             setShowVictoryCard(false);
-                            handleStart();
+                            if (playMode === "auto") startAutoSession();
+                            else handleStart();
                           }}
                           className="px-3.5 py-1.5 rounded-lg bg-gradient-to-r from-[#c49722] via-[#ffe28a] to-[#c49722] text-[#1a1204] text-xs font-black uppercase tracking-wider shadow-md hover:brightness-110 cursor-pointer"
                         >

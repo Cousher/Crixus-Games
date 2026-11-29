@@ -24,7 +24,9 @@ export type SoundName =
   | "cashout"
   | "explode"
   | "gem"
+  | "gemCombo"
   | "stoneFlip"
+  | "vaultLock"
   | "boom"
   | "flip"
   | "coinLand"
@@ -318,6 +320,24 @@ class SoundEngine {
       case "stoneFlip": // crisp tactile carved-stone slab lift
         this.noise(t, 0.045, { gain: 0.24, filter: 1400, filterEnd: 600, type: "bandpass" });
         this.tone(240, t, 0.055, { type: "triangle", gain: 0.14, endFreq: 130 });
+        break;
+
+      case "gemCombo": { // radiant crystalline triad chord for hot streaks (>= 4 gems)
+        const step = Math.min(12, Math.max(0, intensity - 1));
+        const base = 784 * Math.pow(2, step / 12);
+        this.tone(base, t, 0.24, { type: "sine", gain: 0.2 });
+        this.tone(base * 1.25, t + 0.035, 0.28, { type: "triangle", gain: 0.15 });
+        this.tone(base * 1.5, t + 0.07, 0.34, { type: "sine", gain: 0.14 });
+        this.coin(t + 0.09, 1.12 + step * 0.025, 0.12);
+        this.vibrate([16, 14, 22]);
+        break;
+      }
+
+      case "vaultLock": // heavy gilded Roman vault bolt engagement
+        this.tone(185, t, 0.08, { type: "sine", gain: 0.26, endFreq: 95 });
+        this.noise(t + 0.02, 0.045, { gain: 0.2, filter: 2200, type: "bandpass" });
+        this.tone(620, t + 0.03, 0.07, { type: "triangle", gain: 0.11, endFreq: 880 });
+        this.vibrate(14);
         break;
 
       case "boom":

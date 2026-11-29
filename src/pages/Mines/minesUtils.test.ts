@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
+  AUTO_PATTERN_PRESETS,
   GRID_SIZE,
   buildMultiplierLadder,
   multiplierFor,
   payoutFor,
+  pickRandomPattern,
   rippleDelayFromTile,
+  survivalProbabilityPct,
   verifyMinesFairness,
 } from "./minesUtils";
 
@@ -22,6 +25,18 @@ describe("Colosseum Mines utilities", () => {
   it("caps payout at MAX_PAYOUT and rounds down to cents", () => {
     expect(payoutFor(100, 1.23)).toBe(123);
     expect(payoutFor(50000, 50)).toBe(500000);
+  });
+
+  it("computes accurate cumulative survival probability and random patterns", () => {
+    expect(survivalProbabilityPct(0, 5)).toBe(100);
+    expect(survivalProbabilityPct(1, 5)).toBe(80);
+    expect(survivalProbabilityPct(2, 5)).toBe(63.3);
+    expect(survivalProbabilityPct(21, 5)).toBe(0);
+
+    const rand = pickRandomPattern(6);
+    expect(rand).toHaveLength(6);
+    expect(new Set(rand).size).toBe(6);
+    expect(AUTO_PATTERN_PRESETS.length).toBeGreaterThanOrEqual(4);
   });
 
   it("builds a complete ladder with strictly increasing multipliers", () => {
@@ -47,7 +62,6 @@ describe("Colosseum Mines utilities", () => {
     expect(check.valid).toBe(false);
     expect(check.computedHash).toHaveLength(64);
 
-    // Re-verifying with unsorted input order must match the same sorted hash
     const verified = await verifyMinesFairness(seed, [24, 0, 18, 2, 11], check.computedHash);
     expect(verified.valid).toBe(true);
   });
