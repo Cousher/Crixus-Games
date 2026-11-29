@@ -93,7 +93,35 @@ const UserInfo: React.FC<UserProps> = ({
     }
   };
 
-  const handleProfilePictureChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const compressAvatarFile = (file: File): Promise<string> =>
+    new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error("Could not read image"));
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = () => reject(new Error("Invalid image file"));
+        img.onload = () => {
+          const maxDim = 256;
+          const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+          const width = Math.max(1, Math.round(img.width * scale));
+          const height = Math.max(1, Math.round(img.height * scale));
+          const canvas = document.createElement("canvas");
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext("2d");
+          if (!ctx) {
+            reject(new Error("Canvas unavailable"));
+            return;
+          }
+          ctx.drawImage(img, 0, 0, width, height);
+          resolve(canvas.toDataURL("image/jpeg", 0.84));
+        };
+        img.src = reader.result as string;
+      };
+      reader.readAsDataURL(file);
+    });
+
+  const handleProfilePictureChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
       const file = e.target.files[0];
       const fileSizeMB = file.size / 1024 / 1024;
@@ -110,18 +138,14 @@ const UserInfo: React.FC<UserProps> = ({
         return;
       }
 
-      const reader = new FileReader();
-      reader.onloadend = async () => {
-        try {
-          const res = await updateProfilePicture(reader.result as string);
-          setRefresh && setRefresh(true);
-          toast.success(translateApiMessage(res.message));
-        } catch (error: any) {
-          console.log(error);
-          toast.error(translateApiMessage(error, t("toast.connError")));
-        }
-      };
-      reader.readAsDataURL(file);
+      try {
+        const optimizedDataUri = await compressAvatarFile(file);
+        const res = await updateProfilePicture(optimizedDataUri);
+        setRefresh && setRefresh(true);
+        toast.success(translateApiMessage(res.message));
+      } catch (error: any) {
+        toast.error(translateApiMessage(error, t("toast.connError")));
+      }
     }
   };
 

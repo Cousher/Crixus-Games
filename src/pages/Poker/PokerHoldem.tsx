@@ -13,6 +13,7 @@ import {
 } from "react-icons/fa";
 import UserContext from "../../UserContext";
 import Monetary from "../../components/Monetary";
+import { resolveAvatarUrl } from "../../utils/avatarUrl";
 import ShareWinButton from "../../components/ShareWinButton";
 import ProvablyFairBar from "../../components/ProvablyFairBar";
 import SocketConnection from "../../services/socket";
@@ -465,7 +466,7 @@ const PokerHoldem = () => {
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
             <img
-              src={seat.profilePicture || "/images/logo-crixus-v2.webp"}
+              src={resolveAvatarUrl(seat.profilePicture)}
               alt={seat.username}
               width={32}
               height={32}

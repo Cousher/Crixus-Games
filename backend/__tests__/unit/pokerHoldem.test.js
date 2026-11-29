@@ -114,4 +114,42 @@ describe("Texas Hold'em Hand Evaluator, Fair Shuffle & Side Pots", () => {
     );
     expect(["call", "raise"]).toContain(decision.action);
   });
+
+  test("socket handlers survive null and malformed payloads without throwing", () => {
+    const listeners = {};
+    const fakeSocket = {
+      userId: null,
+      join: jest.fn(),
+      leave: jest.fn(),
+      emit: jest.fn(),
+      on: (ev, fn) => {
+        listeners[ev] = fn;
+      },
+    };
+    let onConnect;
+    const fakeIo = {
+      on: (ev, fn) => {
+        if (ev === "connection") onConnect = fn;
+      },
+      to: () => ({ emit: jest.fn() }),
+      emit: jest.fn(),
+    };
+    const pokerHoldemGame = require("../../games/pokerHoldem");
+    const arena = pokerHoldemGame(fakeIo);
+    onConnect(fakeSocket);
+
+    const ack = jest.fn();
+    expect(() => listeners["poker:joinTable"](null)).not.toThrow();
+    expect(() => listeners["poker:sit"](null, ack)).not.toThrow();
+    expect(() => listeners["poker:stand"](null, ack)).not.toThrow();
+    expect(() => listeners["poker:rebuy"](null, ack)).not.toThrow();
+    expect(() => listeners["poker:setBots"](null, ack)).not.toThrow();
+    expect(() => listeners["poker:action"](null, ack)).not.toThrow();
+    expect(ack).toHaveBeenCalledWith({ ok: false, message: "Login required" });
+
+    for (const t of arena.tables.values()) {
+      if (t.turnTimer) clearTimeout(t.turnTimer);
+      if (t.phaseTimer) clearTimeout(t.phaseTimer);
+    }
+  });
 });

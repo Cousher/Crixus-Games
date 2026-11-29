@@ -55,7 +55,7 @@ const ItemPage: React.FC = () => {
       setItems(items);
       setLoading(false);
     } catch (error) {
-      console.log(error);
+      console.error(error);
     } finally {
       setLoading(false);
     }
@@ -86,7 +86,7 @@ const ItemPage: React.FC = () => {
       await removeListing(item.uniqueId);
       setRefresh(true);
     } catch(err) {
-      console.log(err);
+      console.error(err);
     }finally{
       setLoadingRemoval(false)
     }

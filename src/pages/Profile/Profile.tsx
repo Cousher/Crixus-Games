@@ -67,7 +67,7 @@ const Profile = () => {
       const response = await getUser(id);
       setUser(response);
     } catch (error) {
-      console.log(error);
+      console.error(error);
     }
     setLoading(false);
   };
@@ -86,7 +86,7 @@ const Profile = () => {
         ? setInvItems((prev) => [...prev, ...response.items])
         : setInvItems(response.items);
     } catch (error) {
-      console.log(error);
+      console.error(error);
     }
     setLoadingInventory(false);
   };

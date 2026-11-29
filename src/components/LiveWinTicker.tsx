@@ -114,7 +114,7 @@ const LiveWinTicker: React.FC = () => {
           setWins(res.wins);
         }
       })
-      .catch(() => {});
+      .catch(() => undefined);
 
     const socket = SocketConnection.getInstance();
     const onHistory = (list: LiveWinItem[]) => {

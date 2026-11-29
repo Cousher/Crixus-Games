@@ -1,4 +1,11 @@
-const { authLimiter, rewardsLimiter } = require("../middleware/rateLimits");
+const {
+  authLimiter,
+  rewardsLimiter,
+  profilePictureLimiter,
+  heavyReadLimiter,
+  sessionMigrateLimiter,
+} = require("../middleware/rateLimits");
+const crypto = require("crypto");
 const express = require("express");
 const router = express.Router();
 const bcrypt = require("bcryptjs");
@@ -16,7 +23,9 @@ const { resolvePassword } = require("../utils/password");
 const { dayString, ensureDailyMissions } = require("../utils/missions");
 const { applyReferralOnSignup } = require("../utils/referrals");
 const { getLeagueInfo, getNextWednesdayReset, LEAGUES } = require("../utils/leagues");
-const { isValidImageBase64 } = require("../middleware/security");
+const { isValidImageBase64, isSafeImageUrl } = require("../middleware/security");
+const { publicAvatarUrl } = require("../utils/avatar");
+const { ALLOWED_RARITIES, escapeRegex } = require("../utils/helpers");
 const {
   signSessionToken,
   setSessionCookie,
@@ -24,7 +33,10 @@ const {
   extractRequestToken,
 } = require("../utils/authCookie");
 
-const escapeRegex = (str) => String(str).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+// Precomputed dummy bcrypt hash so failed logins on nonexistent emails take
+// equivalent CPU time to real password checks (prevents timing enumeration).
+const DUMMY_PASSWORD_HASH = bcrypt.hashSync("crixus-dummy-timing-guard", 10);
+
 const USERNAME_REGEX = /^[\p{L}\p{N}_ .-]{3,24}$/u;
 const TRANSFER_ALIAS_REGEX = /^[A-Za-z0-9.-]{6,30}$/;
 
@@ -133,29 +145,26 @@ router.post(
       const user = await User.findOne({
         email: { $regex: new RegExp(`^${escapeRegex(normalizedEmail)}$`, "i") },
       });
-      if (!user) {
-        return res.status(400).json({ message: "Email not found" });
-      }
 
-      // accounts created via Google sign-in have no password set
-      if (!user.password) {
-        return res.status(400).json({ message: "Invalid credentials" });
-      }
-
-      // Compare passwords (plain text, decrypting legacy AES-wrapped values)
+      // Compare passwords (plain text, decrypting legacy AES-wrapped values).
+      // Run bcrypt even when the user does not exist or is passwordless so
+      // response latency and message never reveal whether an email is registered.
       const originalPassword = resolvePassword(password);
+      const hashToCheck = user && user.password ? user.password : DUMMY_PASSWORD_HASH;
+      const isMatch = await bcrypt.compare(originalPassword, hashToCheck);
 
-      const isMatch = await bcrypt.compare(originalPassword, user.password);
-      if (!isMatch) {
+      if (!user || !user.password || !isMatch) {
         return res.status(400).json({ message: "Invalid credentials" });
       }
 
-      // Generate session JWT and set HttpOnly cookie
+      // Generate session JWT and set HttpOnly cookie (shorter TTL for admins)
+      const isAdmin = Boolean(user.isAdmin);
       const token = signSessionToken(user);
-      setSessionCookie(res, req, token);
-      // Standalone admin tool (panel/admin.html) explicitly requests an in-memory bearer token
-      if (req.body.returnToken === true && user.isAdmin) {
-        return res.json({ authenticated: true, token });
+      setSessionCookie(res, req, token, { isAdmin });
+      // Standalone admin tool (panel/admin.html) explicitly requests a short-lived in-memory bearer token
+      if (req.body.returnToken === true && isAdmin) {
+        const bearerToken = signSessionToken(user, { bearer: true });
+        return res.json({ authenticated: true, token: bearerToken });
       }
       res.json({ authenticated: true });
     } catch (err) {
@@ -167,6 +176,9 @@ router.post(
 
 // Google login
 router.post('/googlelogin', authLimiter, async (req, res) => {
+  if (!process.env.GOOGLE_CLIENT_ID) {
+    return res.status(503).json({ message: 'Google Authentication is not configured' });
+  }
   const { token, referralCode } = req.body;
   if (typeof token !== "string" || token.length < 10) {
     return res.status(400).json({ message: 'Error in Google Authentication' });
@@ -206,29 +218,39 @@ router.post('/googlelogin', authLimiter, async (req, res) => {
         .replace(/[^\p{L}\p{N}_ .-]/gu, "")
         .trim()
         .slice(0, 18) || "Gladiator";
-      let username = baseName.length >= 3 ? baseName : `Gladiator${Math.floor(Math.random() * 1000)}`;
+      let username = baseName.length >= 3 ? baseName : `Gladiator${crypto.randomInt(100, 1000)}`;
       let existingUser = await User.findOne({
         username: { $regex: new RegExp(`^${escapeRegex(username)}$`, "i") },
       });
-      while (existingUser) {
-        username = `${baseName.slice(0, 16)}${Math.floor(100 + Math.random() * 900)}`;
+      let attempts = 0;
+      while (existingUser && attempts < 8) {
+        attempts += 1;
+        username = `${baseName.slice(0, 16)}${crypto.randomInt(100, 1000)}`;
         existingUser = await User.findOne({
           username: { $regex: new RegExp(`^${escapeRegex(username)}$`, "i") },
         });
       }
+      if (existingUser) {
+        username = `Gladiator_${crypto.randomBytes(4).toString("hex")}`;
+      }
+      const safeGooglePic =
+        typeof googlePayload.picture === "string" && isSafeImageUrl(googlePayload.picture)
+          ? googlePayload.picture.trim()
+          : "";
       user = new User({
         googleId: googlePayload.sub || "",
         email: normalizedEmail,
         username: username,
-        profilePicture: googlePayload.picture || getRandomPlaceholderImage(),
+        profilePicture: safeGooglePic || getRandomPlaceholderImage(),
       });
       await user.save();
       await applyReferralOnSignup(user, referralCode, req.ip);
     }
 
     // Generate session JWT and set HttpOnly cookie
+    const isAdmin = Boolean(user.isAdmin);
     const signedToken = signSessionToken(user);
-    setSessionCookie(res, req, signedToken);
+    setSessionCookie(res, req, signedToken, { isAdmin });
     res.json({ authenticated: true });
   } catch (error) {
     console.error(error);
@@ -237,13 +259,16 @@ router.post('/googlelogin', authLimiter, async (req, res) => {
 });
 
 // One-time seamless migration: exchanges a valid legacy Bearer token for an HttpOnly cookie
-router.post("/session/migrate", authMiddleware.isAuthenticated, (req, res) => {
+router.post("/session/migrate", sessionMigrateLimiter, authMiddleware.isAuthenticated, (req, res) => {
+  const isAdmin = Boolean(req.user && req.user.isAdmin);
   const token = signSessionToken(req.user);
-  setSessionCookie(res, req, token);
+  setSessionCookie(res, req, token, { isAdmin });
   res.json({ migrated: true });
 });
 
-// Logout: clears the HttpOnly cookie and increments tokenVersion to immediately revoke the session
+// Logout: clears the HttpOnly cookie and atomically increments tokenVersion ONLY
+// when the presented token matches the user's current tokenVersion (prevents
+// replay of previously revoked tokens from forcing permanent session DoS).
 router.post("/logout", async (req, res) => {
   try {
     const { token } = extractRequestToken(req);
@@ -253,8 +278,13 @@ router.post("/logout", async (req, res) => {
           algorithms: ["HS256"],
         });
         if (decoded && decoded.userId) {
+          const tokenTv = typeof decoded.tv === "number" ? decoded.tv : 0;
+          const tvFilter =
+            tokenTv === 0
+              ? { $or: [{ tokenVersion: 0 }, { tokenVersion: { $exists: false } }] }
+              : { tokenVersion: tokenTv };
           await User.updateOne(
-            { _id: decoded.userId },
+            { _id: decoded.userId, ...tvFilter },
             { $inc: { tokenVersion: 1 } }
           );
         }
@@ -667,7 +697,7 @@ router.post('/claimBonus', authMiddleware.isAuthenticated, rewardsLimiter, async
 
 
 
-router.put('/profilePicture', authMiddleware.isAuthenticated, async (req, res) => {
+router.put('/profilePicture', authMiddleware.isAuthenticated, profilePictureLimiter, async (req, res) => {
   try {
     const newProfilePicture = req.body.image;
 
@@ -685,7 +715,10 @@ router.put('/profilePicture', authMiddleware.isAuthenticated, async (req, res) =
 
     await user.save();
 
-    res.json({ message: 'Profile picture updated' });
+    res.json({
+      message: 'Profile picture updated',
+      profilePicture: publicAvatarUrl(user),
+    });
   } catch (err) {
     console.error(err);
     res.status(500).json({ message: 'Server error' });
@@ -735,10 +768,14 @@ router.get("/:id", async (req, res) => {
     if (!ObjectId.isValid(req.params.id)) {
       return res.status(404).json({ message: "User not found" });
     }
-    res.json(
-      await User.findById(req.params.id)
-        .select("username profilePicture xp level fixedItem nextBonus weeklyWinnings")
-    );
+    const user = await User.findById(req.params.id)
+      .select("username profilePicture xp level fixedItem weeklyWinnings")
+      .lean();
+    if (!user) {
+      return res.status(404).json({ message: "User not found" });
+    }
+    user.profilePicture = publicAvatarUrl(user);
+    res.json(user);
   } catch (err) {
     console.error(err.message);
     res.status(500).send("Server error");
@@ -750,10 +787,9 @@ router.get("/:id", async (req, res) => {
 
 // Get user inventory
 const ITEMS_PER_PAGE = 18;
-const ALLOWED_RARITIES = new Set(["1", "2", "3", "4", "5"]);
 
 
-router.get("/inventory/:userId", async (req, res) => {
+router.get("/inventory/:userId", heavyReadLimiter, async (req, res) => {
   try {
     const { userId } = req.params;
     const { name, rarity, sortBy, caseId } = req.query;

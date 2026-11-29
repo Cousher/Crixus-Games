@@ -76,7 +76,7 @@ class SoundEngine {
       this.master.connect(this.ctx.destination);
     }
     if (this.ctx.state === "suspended") {
-      this.ctx.resume().catch(() => {});
+      this.ctx.resume().catch(() => undefined);
     }
     return this.ctx;
   }

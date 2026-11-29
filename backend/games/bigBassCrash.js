@@ -3,6 +3,9 @@ const { chargeUser, creditUser } = require("../utils/economy");
 const { GROWTH, multiplierAt, crashPointFromRandom } = require("../utils/crashMath");
 const { trackMission } = require("../utils/missions");
 const { recordLiveWin } = require("../utils/liveFeed");
+const { safeSocketHandler } = require("../middleware/security");
+const { publicAvatarUrl } = require("../utils/avatar");
+const { round2 } = require("../utils/helpers");
 
 const HISTORY_SIZE = 20;
 const MIN_BET = 1;
@@ -11,8 +14,6 @@ const MAX_PROFIT = 100000;
 const BETTING_WINDOW_MS = 10000;
 const REVEAL_PAUSE_MS = 4000;
 const CLIENT_SYNC_INTERVAL_MS = 1200;
-
-const round2 = (n) => Math.floor(n * 100) / 100;
 
 /**
  * Big Bass Crash — Crixus Edition (Multiplayer Socket.io live room).
@@ -295,12 +296,12 @@ const bigBassCrashGame = (io, options = {}) => {
   io.on("connection", (socket) => {
     socket.emit("bigbass:state", buildPublicState());
 
-    socket.on("bigbass:requestSync", () => {
+    socket.on("bigbass:requestSync", safeSocketHandler("bigbass:requestSync", () => {
       if (socket.isRateLimited && socket.isRateLimited()) return;
       socket.emit("bigbass:state", buildPublicState());
-    });
+    }));
 
-    socket.on("bigbass:bet", async (payload, ack) => {
+    socket.on("bigbass:bet", safeSocketHandler("bigbass:bet", async (payload, ack) => {
       const reply = (res) => {
         if (typeof ack === "function") ack(res);
       };
@@ -362,7 +363,7 @@ const bigBassCrashGame = (io, options = {}) => {
         players.set(userId, {
           userId,
           username: updatedUser.username,
-          profilePicture: updatedUser.profilePicture || "",
+          profilePicture: publicAvatarUrl(updatedUser),
           level: updatedUser.level || 0,
           bet,
           remainingBet: bet,
@@ -396,9 +397,9 @@ const bigBassCrashGame = (io, options = {}) => {
       } finally {
         pendingBets.delete(userId);
       }
-    });
+    }));
 
-    socket.on("bigbass:cashout50", async (ack) => {
+    socket.on("bigbass:cashout50", safeSocketHandler("bigbass:cashout50", async (ack) => {
       const reply = (res) => {
         if (typeof ack === "function") ack(res);
       };
@@ -417,9 +418,9 @@ const bigBassCrashGame = (io, options = {}) => {
 
       const ok = await cashOutHalf(userId, mult, socket);
       reply({ ok });
-    });
+    }));
 
-    socket.on("bigbass:cashout", async (ack) => {
+    socket.on("bigbass:cashout", safeSocketHandler("bigbass:cashout", async (ack) => {
       const reply = (res) => {
         if (typeof ack === "function") ack(res);
       };
@@ -438,7 +439,7 @@ const bigBassCrashGame = (io, options = {}) => {
 
       const ok = await cashOutFull(userId, mult, socket);
       reply({ ok });
-    });
+    }));
   });
 
   prepareBettingRound();

@@ -26,7 +26,7 @@ const Item: React.FC<itemProps> = ({ item, fixable, setRefresh, size = "large" }
       await fixItem(itemId);
       setRefresh && setRefresh((prev) => !prev);
     } catch (error) {
-      console.log(error);
+      console.error(error);
     }
   };
 

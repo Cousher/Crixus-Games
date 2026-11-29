@@ -259,7 +259,7 @@ const Mines = () => {
           toast.info(t("mines.resume"), { theme: "dark" });
         }
       })
-      .catch(() => {});
+      .catch(() => undefined);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isLogged]);
 

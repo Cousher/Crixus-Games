@@ -413,3 +413,58 @@ describe("Balloon (Globo Imperial) API flow", () => {
     expect(activeRes.body.game).toBeNull();
   });
 });
+
+describe("Security hardening regressions", () => {
+  test("POST /users/logout ignores already-revoked tokens so replaying old JWTs cannot DoS active sessions", async () => {
+    const u = await makeUser({ tokenVersion: 2 });
+    const oldRevokedToken = tokenFor({ _id: u._id, tokenVersion: 0 });
+    const currentToken = tokenFor({ _id: u._id, tokenVersion: 2 });
+
+    // Replaying an old revoked token must NOT increment tokenVersion
+    const replayLogout = await request(app)
+      .post("/users/logout")
+      .set("Authorization", `Bearer ${oldRevokedToken}`);
+    expect(replayLogout.status).toBe(200);
+
+    // Current session must remain valid
+    const stillValid = await request(app)
+      .get("/users/me")
+      .set("Authorization", `Bearer ${currentToken}`);
+    expect(stillValid.status).toBe(200);
+    expect((await User.findById(u._id)).tokenVersion).toBe(2);
+
+    // Legitimate logout with the current token DOES revoke it
+    const realLogout = await request(app)
+      .post("/users/logout")
+      .set("Authorization", `Bearer ${currentToken}`);
+    expect(realLogout.status).toBe(200);
+    expect((await User.findById(u._id)).tokenVersion).toBe(3);
+
+    const revokedNow = await request(app)
+      .get("/users/me")
+      .set("Authorization", `Bearer ${currentToken}`);
+    expect(revokedNow.status).toBe(401);
+  });
+
+  test("POST /users/login returns identical generic error for unknown email and wrong password", async () => {
+    const u = await makeUser();
+    const resUnknown = await request(app)
+      .post("/users/login")
+      .send({ email: "nobody-here@example.com", password: "wrongpassword" });
+    const resWrongPass = await request(app)
+      .post("/users/login")
+      .send({ email: u.email, password: "wrongpassword" });
+
+    expect(resUnknown.status).toBe(400);
+    expect(resWrongPass.status).toBe(400);
+    expect(resUnknown.body.message).toBe("Invalid credentials");
+    expect(resWrongPass.body.message).toBe("Invalid credentials");
+  });
+
+  test("GET /users/:id does not expose nextBonus", async () => {
+    const u = await makeUser();
+    const res = await request(app).get(`/users/${u._id}`);
+    expect(res.status).toBe(200);
+    expect(res.body.nextBonus).toBeUndefined();
+  });
+});

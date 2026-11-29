@@ -44,7 +44,7 @@ const CasePage = () => {
         setData(response);
       })
       .catch((error: any) => {
-        console.log(error);
+        console.error(error);
       })
       .finally(() => {
         setLoading(false);
@@ -85,7 +85,7 @@ const CasePage = () => {
       const response = await openBox(id, quantity);
       setOpenedItems(response.items);
     } catch (error: any) {
-      console.log(error);
+      console.error(error);
       setLoadingButton(false);
       toast.error(translateApiMessage(error, t("toast.connError")), {
         theme: "dark",

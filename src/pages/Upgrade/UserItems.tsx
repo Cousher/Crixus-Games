@@ -78,7 +78,7 @@ const UserItems: React.FC<Inventory> = ({
                 setInventory(res.items || []);
                 setPageLimit(res.totalPages || 0);
             } catch (error) {
-                console.log(error);
+                console.error(error);
             }
         }
         setLoading(false);

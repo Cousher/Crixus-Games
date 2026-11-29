@@ -1,29 +1,35 @@
 import { BrowserRouter as Router, useLocation } from "react-router-dom";
-import { Suspense, lazy, useCallback, useEffect, useRef, useState } from "react";
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import UserContext from "./UserContext";
 import { SkeletonTheme } from "react-loading-skeleton";
 import "react-tooltip/dist/react-tooltip.css";
 import "react-toastify/dist/ReactToastify.css";
 import { ToastContainer, toast } from "react-toastify";
-import SocketConnection from "./services/socket"
+import SocketConnection from "./services/socket";
 import ScrollToTop from "./components/ScrollToTop";
-import { GoogleOAuthProvider } from '@react-oauth/google';
+import { GoogleOAuthProvider } from "@react-oauth/google";
 import Footer from "./components/Footer";
-import {disableReactDevTools} from '@fvilers/disable-react-devtools';
+import { disableReactDevTools } from "@fvilers/disable-react-devtools";
 import sound from "./services/sound";
 import LevelUpCelebration from "./components/LevelUpCelebration";
 import CoinRain from "./components/CoinRain";
 import MobileBottomNav from "./components/header/MobileBottomNav";
+import ErrorBoundary from "./components/ErrorBoundary";
 import { captureReferralFromUrl } from "./utils/referral";
 import { logout as logoutApi, me, migrateLegacySession } from "./services/auth/auth";
 import { clearTokens, consumeLegacyAccessToken } from "./services/auth/authUtils";
 import AppRoutes from "./Routes";
+import type { CaseOpeningItem, LiveNotificationPayload } from "./components/header/index";
+import type { User } from "./components/Types";
 
 const Header = lazy(() => import("./components/header/index"));
 const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID || "";
 const environment = import.meta.env.VITE_NODE_ENV || "";
-import { User } from './components/Types'
+
+if (environment === "production") {
+  disableReactDevTools();
+}
 
 const GAME_STAGE_PREFIXES = [
   "/mines",
@@ -39,7 +45,7 @@ const GAME_STAGE_PREFIXES = [
   "/poker",
 ];
 
-// Avoid duplicating 18 fixed-position embers behind AAA game stages that already render their own atmosphere
+// Avoid duplicating 14 fixed-position embers behind AAA game stages that already render their own atmosphere
 const AmbientBackdrop = () => {
   const { pathname } = useLocation();
   const isGameStage = GAME_STAGE_PREFIXES.some((prefix) => pathname.startsWith(prefix));
@@ -62,7 +68,7 @@ const AmbientBackdrop = () => {
   );
 };
 
-interface userDataSocketProps {
+interface UserDataSocketPayload {
   walletBalance: number;
   xp: number;
   level: number;
@@ -73,31 +79,13 @@ function App() {
   const [isLogged, setIsLogged] = useState<boolean>(false);
   const [onlineUsers, setOnlineUsers] = useState<number>(0);
   const [userData, setUserData] = useState<User | null>(null);
-  const [recentCaseOpenings, setRecentCaseOpenings] = useState<any>([]);
+  const [recentCaseOpenings, setRecentCaseOpenings] = useState<CaseOpeningItem[]>([]);
   const [openUserFlow, setOpenUserFlow] = useState<boolean>(false);
   const [joinedRoom, setJoinedRoom] = useState<boolean>(false);
-  const [notification, setNotification] = useState<any>();
+  const [notification, setNotification] = useState<LiveNotificationPayload | null>(null);
 
   const socket = SocketConnection.getInstance();
-
-  if(environment == "production"){
-    disableReactDevTools();
-  }
-
-  const userDataSocket = () => {
-    socket.on("userDataUpdated", (payload: userDataSocketProps) => {
-      setUserData(prevUserData => prevUserData ? {
-        ...prevUserData,
-        walletBalance: payload.walletBalance,
-        xp: payload.xp,
-        level: payload.level
-      } : null);
-    });
-
-    return () => {
-      socket.off("userDataUpdated");
-    };
-  }
+  const initialLangRef = useRef(i18n.language);
 
   useEffect(() => {
     let cancelled = false;
@@ -127,7 +115,7 @@ function App() {
           setUserData(null);
           setIsLogged(false);
           if (captured) {
-            const isEs = (i18n.language || "es").startsWith("es");
+            const isEs = (initialLangRef.current || "es").startsWith("es");
             toast.info(
               isEs
                 ? `🏛️ Invitado por @${captured}: registrate y llegá a Nivel 3 para cobrar +$500 extra`
@@ -146,30 +134,53 @@ function App() {
   }, []);
 
   useEffect(() => {
-    socket.on("onlineUsers", (count) => {
+    const pendingCaseTimers = new Set<ReturnType<typeof setTimeout>>();
+
+    const handleOnlineUsers = (count: number) => {
       setOnlineUsers(count);
-    });
+    };
 
-    socket.on("caseOpened", (data) => {
-      data.timestamp = Date.now();
-
-      // Wait 7.5 seconds to show the notification
-      setTimeout(() => {
-        setRecentCaseOpenings((prevOpenings: any) => [data, ...prevOpenings]);
+    const handleCaseOpened = (raw: Omit<CaseOpeningItem, "timestamp">) => {
+      const entry: CaseOpeningItem = { ...raw, timestamp: Date.now() };
+      // Wait 7.5 seconds so the ticker aligns with the case wheel animation
+      const timerId = setTimeout(() => {
+        pendingCaseTimers.delete(timerId);
+        setRecentCaseOpenings((prev) => [entry, ...prev].slice(0, 20));
       }, 7500);
-    });
+      pendingCaseTimers.add(timerId);
+    };
 
-    userDataSocket();
+    const handleUserDataUpdated = (payload: UserDataSocketPayload) => {
+      setUserData((prevUserData) =>
+        prevUserData
+          ? {
+              ...prevUserData,
+              walletBalance: payload.walletBalance,
+              xp: payload.xp,
+              level: payload.level,
+            }
+          : null
+      );
+    };
+
+    socket.on("onlineUsers", handleOnlineUsers);
+    socket.on("caseOpened", handleCaseOpened);
+    socket.on("userDataUpdated", handleUserDataUpdated);
 
     return () => {
+      socket.off("onlineUsers", handleOnlineUsers);
+      socket.off("caseOpened", handleCaseOpened);
+      socket.off("userDataUpdated", handleUserDataUpdated);
+      pendingCaseTimers.forEach((id) => clearTimeout(id));
+      pendingCaseTimers.clear();
       socket.disconnect();
     };
   }, [socket]);
 
   useEffect(() => {
     if (userData && userData.id && !joinedRoom) {
-      // reconnect so the handshake re-runs with the now-available token; the
-      // server authenticates it and joins this user's private room
+      // Reconnect so the handshake re-runs with the now-available cookie; the
+      // server authenticates it and joins this user's private room.
       socket.disconnect();
       socket.connect();
       setJoinedRoom(true);
@@ -177,25 +188,25 @@ function App() {
   }, [joinedRoom, socket, userData]);
 
   useEffect(() => {
-    socket.on("newNotification", (notification) => {
-      setNotification(notification);
-    });
-
+    const handleNewNotification = (payload: LiveNotificationPayload) => {
+      setNotification(payload);
+    };
+    socket.on("newNotification", handleNewNotification);
     return () => {
-      socket.off("newNotification");
+      socket.off("newNotification", handleNewNotification);
     };
   }, [socket]);
 
   useEffect(() => {
-    socket.on("missionComplete", (data: { key: string; reward: number }) => {
+    const handleMissionComplete = (data: { key: string; reward: number }) => {
       sound.play("bonus");
       toast.success(`🎯 +$${data.reward} — ${t("ux.missionDone")}`, {
         theme: "dark",
       });
-    });
-
+    };
+    socket.on("missionComplete", handleMissionComplete);
     return () => {
-      socket.off("missionComplete");
+      socket.off("missionComplete", handleMissionComplete);
     };
   }, [socket, t]);
 
@@ -228,9 +239,9 @@ function App() {
     return () => clearInterval(id);
   }, [isLogged, t]);
 
-  const toggleLogin = () => {
+  const toggleLogin = useCallback(() => {
     setIsLogged((prev) => !prev);
-  };
+  }, []);
 
   const logout = useCallback(async () => {
     try {
@@ -246,40 +257,31 @@ function App() {
     socket.connect();
   }, [socket]);
 
-  const toogleUserData = (data: any) => {
+  const toogleUserData = useCallback((data: User | null | ((prev: User | null) => User | null)) => {
     setUserData(data);
-  };
+  }, []);
 
-  const toogleUserFlow = (state: boolean) => {
+  const toogleUserFlow = useCallback((state: boolean) => {
     setOpenUserFlow(state);
-  }
+  }, []);
 
-  //if there's more than 20 items, remove the last one from the array
-  useEffect(() => {
-    if (recentCaseOpenings.length > 20) {
-      setRecentCaseOpenings((prevOpenings: any) => {
-        prevOpenings.pop();
-        return prevOpenings;
-      });
-    }
-  }, [recentCaseOpenings]);
+  const userContextValue = useMemo(
+    () => ({
+      isLogged,
+      toggleLogin,
+      logout,
+      userData,
+      toogleUserData,
+      openUserFlow,
+      toogleUserFlow,
+    }),
+    [isLogged, toggleLogin, logout, userData, toogleUserData, openUserFlow, toogleUserFlow]
+  );
 
   return (
     <div className="flex flex-col min-h-screen w-full max-w-full overflow-x-clip items-start justify-start bg-[#0b0907] text-[#f5ead4] relative isolate">
-      <UserContext.Provider
-        value={{
-          isLogged,
-          toggleLogin,
-          logout,
-          userData,
-          toogleUserData,
-          openUserFlow,
-          toogleUserFlow
-        }}
-      >
-        <Suspense fallback={
-          <div />
-        }>
+      <UserContext.Provider value={userContextValue}>
+        <Suspense fallback={<div />}>
           <GoogleOAuthProvider clientId={clientId}>
             <Router>
               <AmbientBackdrop />
@@ -293,7 +295,8 @@ function App() {
                   closeOnClick={false}
                   pauseOnHover={true}
                   draggable={false}
-                  theme="dark" />
+                  theme="dark"
+                />
                 <CoinRain />
                 <Header
                   onlineUsers={onlineUsers}
@@ -302,7 +305,9 @@ function App() {
                   setNotification={setNotification}
                 />
                 <div className="flex w-full">
-                  <AppRoutes />
+                  <ErrorBoundary>
+                    <AppRoutes />
+                  </ErrorBoundary>
                 </div>
                 <div className="w-full pt-12 pb-16 md:pb-0">
                   <Footer />
@@ -312,11 +317,9 @@ function App() {
             </Router>
           </GoogleOAuthProvider>
         </Suspense>
-
       </UserContext.Provider>
     </div>
   );
 }
 
 export default App;
-

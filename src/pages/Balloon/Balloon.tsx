@@ -194,7 +194,7 @@ const Balloon = () => {
           );
         }
       })
-      .catch(() => {});
+      .catch(() => undefined);
     return () => {
       mounted = false;
       clearHoldTimer();

@@ -2,12 +2,11 @@ const crypto = require("crypto");
 const { chargeUser, creditUser } = require("../utils/economy");
 const { trackMission, MIN_MISSION_BET } = require("../utils/missions");
 const { recordLiveWin } = require("../utils/liveFeed");
+const { round2 } = require("../utils/helpers");
 
 const MIN_BET = 1;
 const MAX_BET = 5000;
 const MAX_PAYOUT = 2500000;
-
-const round2 = (n) => Math.floor(n * 100) / 100;
 
 /**
  * Deterministic PRNG stream backed by HMAC-SHA256(serverSeed, `${clientSeed}:${machine}:${counter}`)

@@ -60,4 +60,8 @@ const DuelSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+DuelSchema.index({ status: 1, expiresAt: 1 });
+DuelSchema.index({ creatorId: 1, createdAt: -1 });
+DuelSchema.index({ opponentId: 1, createdAt: -1 });
+
 module.exports = mongoose.model("Duel", DuelSchema);

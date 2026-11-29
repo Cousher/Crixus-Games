@@ -4,13 +4,12 @@ import { IoMdClose } from "react-icons/io";
 import useOutsideClick from "../../../hooks/useOutsideClick";
 import { getNotifications } from "../../../services/users/UserServices";
 import { RotatingLines } from "react-loader-spinner";
-import moment from "moment";
-import "moment/locale/es";
 import { useTranslation } from "react-i18next";
 import {
   translateNotificationContent,
   translateNotificationTitle,
 } from "../../../services/notificationI18n";
+import { formatRelativeTime, isWithinHours } from "../../../utils/relativeTime";
 
 interface NotificationsProps {
   openNotifications: boolean;
@@ -44,7 +43,7 @@ const Notifications: React.FC<NotificationsProps> = ({
     setLoading(true);
     getNotifications(1)
       .then((response) => setNotifications(Array.isArray(response) ? response : []))
-      .catch(() => {})
+      .catch(() => undefined)
       .finally(() => setLoading(false));
   }, [openNotifications]);
 
@@ -79,7 +78,7 @@ const Notifications: React.FC<NotificationsProps> = ({
           </div>
         ) : notifications.length > 0 ? (
           notifications.map((notification, index) => {
-            const isRecent = moment().diff(notification.createdAt, "hours") < 24;
+            const isRecent = isWithinHours(notification.createdAt, 24);
             const icon =
               notification.type === "friendRequest" ? (
                 <FaUserPlus className="text-emerald-300 text-sm" />
@@ -109,7 +108,7 @@ const Notifications: React.FC<NotificationsProps> = ({
                       isRecent ? "text-[#d4af37]" : "text-[#8a7f63]"
                     }`}
                   >
-                    {moment(notification.createdAt).locale(lang).fromNow()}
+                    {formatRelativeTime(notification.createdAt, lang)}
                   </p>
                 </div>
               </div>

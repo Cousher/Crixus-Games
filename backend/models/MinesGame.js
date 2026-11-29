@@ -22,4 +22,6 @@ const MinesGameSchema = new mongoose.Schema({
   createdAt: { type: Date, default: Date.now },
 });
 
+MinesGameSchema.index({ userId: 1, active: 1 });
+
 module.exports = mongoose.model("MinesGame", MinesGameSchema);

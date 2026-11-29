@@ -3,6 +3,7 @@ const BalloonGame = require("../models/BalloonGame");
 const { chargeUser, creditUser, awardUserXp } = require("../utils/economy");
 const { trackMission } = require("../utils/missions");
 const { recordLiveWin } = require("../utils/liveFeed");
+const { round2 } = require("../utils/helpers");
 
 const HOUSE_EDGE = 0.02; // 2% edge -> 98% RTP across all risk modes
 const MIN_BET = 1;
@@ -16,12 +17,15 @@ const MODES = {
   emperor: { maxPumps: 20, popChance: 0.25 },  // 75% survive/pump -> up to 308.60x
 };
 
-const round2 = (n) => Math.floor(n * 100) / 100;
+const getModeConfig = (mode) =>
+  typeof mode === "string" && Object.prototype.hasOwnProperty.call(MODES, mode)
+    ? MODES[mode]
+    : null;
 
 // Exact provably-fair multiplier at pump `p` (0 = uninflated -> 1.00x).
 // Formula: floor((1 - HOUSE_EDGE) / (surviveChance ^ p) * 100) / 100
 const multiplierFor = (pump, mode) => {
-  const cfg = MODES[mode];
+  const cfg = getModeConfig(mode);
   if (!cfg || pump <= 0) return 1;
   const survive = 1 - cfg.popChance;
   const raw = (1 - HOUSE_EDGE) / Math.pow(survive, pump);
@@ -29,7 +33,7 @@ const multiplierFor = (pump, mode) => {
 };
 
 const multipliersTable = (mode) => {
-  const cfg = MODES[mode];
+  const cfg = getModeConfig(mode);
   if (!cfg) return [];
   return Array.from({ length: cfg.maxPumps }, (_, i) => multiplierFor(i + 1, mode));
 };
@@ -90,7 +94,7 @@ const start = async (userId, rawBetAmount, mode, io) => {
     return { status: 400, message: "Invalid bet amount" };
   }
 
-  const cfg = MODES[mode];
+  const cfg = getModeConfig(mode);
   if (!cfg) {
     return { status: 400, message: "Invalid mode" };
   }

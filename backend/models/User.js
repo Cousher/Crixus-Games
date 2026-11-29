@@ -177,4 +177,10 @@ const UserSchema = new mongoose.Schema({
   },
 });
 
-module.exports = User = mongoose.model("User", UserSchema);
+// Compound indexes for leaderboards, league settlement, and referral anti-smurf queries
+UserSchema.index({ league: 1, weeklyWinnings: -1 });
+UserSchema.index({ weeklyWinnings: -1 });
+UserSchema.index({ referredBy: 1 });
+UserSchema.index({ referralIpHash: 1, referralJoinedAt: 1 });
+
+module.exports = mongoose.model("User", UserSchema);

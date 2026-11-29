@@ -3,6 +3,8 @@ const { chargeUser, creditUser } = require("../utils/economy");
 const { GROWTH, multiplierAt, crashPointFromRandom } = require("../utils/crashMath");
 const { trackMission } = require("../utils/missions");
 const { recordLiveWin } = require("../utils/liveFeed");
+const { safeSocketHandler } = require("../middleware/security");
+const { publicAvatarUrl } = require("../utils/avatar");
 
 const HISTORY_SIZE = 20;
 const MAX_BET = 10000;
@@ -70,12 +72,12 @@ const crashGame = (io) => {
 
     // late joiners get the current history, round hash, bets and exact sync state right away
     sendSync();
-    socket.on("crash:requestSync", () => {
+    socket.on("crash:requestSync", safeSocketHandler("crash:requestSync", () => {
       if (socket.isRateLimited && socket.isRateLimited()) return;
       sendSync();
-    });
+    }));
 
-    socket.on("crash:bet", async (payload, maybeAuto) => {
+    socket.on("crash:bet", safeSocketHandler("crash:bet", async (payload, maybeAuto) => {
       if (socket.isRateLimited && socket.isRateLimited()) return;
       const userId = socket.userId ? socket.userId.toString() : null;
       if (!userId) return; // unauthenticated sockets can't bet
@@ -100,7 +102,7 @@ const crashGame = (io) => {
       }
 
       // one bet per round (guarded synchronously before async DB charge)
-      if (pendingBets.has(userId) || gameState.gameBets.hasOwnProperty(userId)) {
+      if (pendingBets.has(userId) || Object.prototype.hasOwnProperty.call(gameState.gameBets, userId)) {
         return;
       }
 
@@ -130,7 +132,7 @@ const crashGame = (io) => {
         gameState.gamePlayers[userId] = {
           _id: updatedUser._id,
           username: updatedUser.username,
-          profilePicture: updatedUser.profilePicture,
+          profilePicture: publicAvatarUrl(updatedUser),
           level: updatedUser.level,
           fixedItem: updatedUser.fixedItem,
           payout: null,
@@ -150,20 +152,20 @@ const crashGame = (io) => {
 
         io.emit("crash:gameState", publicView(gameState));
       } catch (err) {
-        console.log(err);
+        console.error("[crash:bet]", err);
       } finally {
         pendingBets.delete(userId);
       }
-    });
+    }));
 
 
-    socket.on("crash:cashout", async (callback) => {
+    socket.on("crash:cashout", safeSocketHandler("crash:cashout", async (callback) => {
       if (socket.isRateLimited && socket.isRateLimited()) {
         if (typeof callback === "function") callback();
         return;
       }
       try {
-        const userId = socket.userId;
+        const userId = socket.userId ? socket.userId.toString() : null;
         const player = userId && gameState.gamePlayers[userId];
 
         // Reject cashouts before the round has actually started: prevents
@@ -186,10 +188,10 @@ const crashGame = (io) => {
 
         if (typeof callback === "function") callback();
       } catch (err) {
-        console.log(err);
+        console.error("[crash:cashout]", err);
         if (typeof callback === "function") callback();
       }
-    });
+    }));
   });
 
   // pays a player out at `multiplier` and broadcasts the update. Guarded by
@@ -223,11 +225,13 @@ const crashGame = (io) => {
       payout,
     });
 
-    io.to(userId.toString()).emit("userDataUpdated", {
-      walletBalance: updatedUser.walletBalance,
-      xp: updatedUser.xp,
-      level: updatedUser.level,
-    });
+    if (updatedUser) {
+      io.to(userId.toString()).emit("userDataUpdated", {
+        walletBalance: updatedUser.walletBalance,
+        xp: updatedUser.xp,
+        level: updatedUser.level,
+      });
+    }
 
     io.emit("crash:gameState", publicView(gameState));
 

@@ -5,6 +5,7 @@ const Notification = require("../models/Notification");
 const { chargeUser, creditUser } = require("../utils/economy");
 const { trackMission, MIN_MISSION_BET } = require("../utils/missions");
 const { recordLiveWin } = require("../utils/liveFeed");
+const { publicAvatarUrl } = require("../utils/avatar");
 
 // 1v1 Private Arena Coin Flip Duels (2.5% sink -> 1.95x total pot payout,
 // matching global Coin Flip economics).
@@ -72,7 +73,7 @@ const createDuel = async (userId, rawBetAmount, rawSide, io) => {
     code,
     creatorId: creator._id,
     creatorUsername: creator.username,
-    creatorAvatar: creator.profilePicture || "",
+    creatorAvatar: publicAvatarUrl(creator),
     creatorLevel: creator.level || 0,
     creatorSide: side,
     betAmount,
@@ -219,7 +220,7 @@ const joinDuel = async (userId, rawCode, io) => {
     {
       $set: {
         opponentUsername: opponent.username,
-        opponentAvatar: opponent.profilePicture || "",
+        opponentAvatar: publicAvatarUrl(opponent),
         opponentLevel: opponent.level || 0,
         resultSide,
         winnerId,

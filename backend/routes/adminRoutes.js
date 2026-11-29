@@ -2,14 +2,44 @@ const express = require("express");
 const router = express.Router();
 const { isAuthenticated, isAdmin } = require("../middleware/authMiddleware");
 const { isSafeImageUrl, isValidObjectId } = require("../middleware/security");
+const { ALLOWED_RARITIES, escapeRegex } = require("../utils/helpers");
 const User = require("../models/User");
 const Case = require("../models/Case");
 const Item = require("../models/Item");
-const ALLOWED_RARITIES = new Set(["1", "2", "3", "4", "5"]);
 
 router.get("/users", isAuthenticated, isAdmin, async (req, res) => {
   try {
-    const users = await User.find().select("-password");
+    const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+    const limit = Math.min(200, Math.max(1, parseInt(req.query.limit, 10) || 100));
+    const skip = (page - 1) * limit;
+    const rawSearch = typeof req.query.q === "string" ? req.query.q.trim().slice(0, 64) : "";
+
+    const filter = {};
+    if (rawSearch) {
+      const rx = new RegExp(escapeRegex(rawSearch), "i");
+      filter.$or = [{ username: rx }, { email: rx }, { transferAlias: rx }];
+    }
+
+    const [users, total] = await Promise.all([
+      User.find(filter)
+        .select("username email transferAlias isAdmin walletBalance level xp league createdAt")
+        .sort({ _id: -1 })
+        .skip(skip)
+        .limit(limit)
+        .lean(),
+      User.countDocuments(filter),
+    ]);
+
+    res.setHeader("X-Total-Count", String(total));
+    if (req.query.paginated === "1") {
+      return res.json({
+        users,
+        total,
+        page,
+        limit,
+        totalPages: Math.max(1, Math.ceil(total / limit)),
+      });
+    }
     res.json(users);
   } catch (err) {
     console.error(err.message);
@@ -246,13 +276,47 @@ router.put(
       return res.status(400).json({ message: "Invalid inventory payload" });
     }
 
+    const sanitizedInventory = [];
+    for (const rawItem of inventory) {
+      if (!rawItem || typeof rawItem !== "object") {
+        return res.status(400).json({ message: "Invalid inventory item entry" });
+      }
+      if (typeof rawItem.name !== "string" || !rawItem.name.trim()) {
+        return res.status(400).json({ message: "Invalid inventory item name" });
+      }
+      if (!ALLOWED_RARITIES.has(String(rawItem.rarity))) {
+        return res.status(400).json({ message: "Invalid inventory item rarity" });
+      }
+      if (!isSafeImageUrl(rawItem.image)) {
+        return res.status(400).json({ message: "Invalid inventory item image URL" });
+      }
+      const entry = {
+        name: rawItem.name.trim().slice(0, 120),
+        image: typeof rawItem.image === "string" ? rawItem.image.trim() : "",
+        rarity: String(rawItem.rarity),
+      };
+      if (typeof rawItem.uniqueId === "string" && rawItem.uniqueId.trim()) {
+        entry.uniqueId = rawItem.uniqueId.trim().slice(0, 64);
+      }
+      if (isValidObjectId(rawItem._id)) {
+        entry._id = rawItem._id;
+      }
+      if (isValidObjectId(rawItem.case)) {
+        entry.case = rawItem.case;
+      }
+      if (rawItem.createdAt && !Number.isNaN(Date.parse(rawItem.createdAt))) {
+        entry.createdAt = new Date(rawItem.createdAt);
+      }
+      sanitizedInventory.push(entry);
+    }
+
     try {
       const user = await User.findById(req.params.id);
       if (!user) {
         return res.status(404).json({ message: "User not found" });
       }
 
-      user.inventory = inventory;
+      user.inventory = sanitizedInventory;
       await user.save();
 
       res.json(user.inventory);

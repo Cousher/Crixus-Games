@@ -27,7 +27,7 @@ const FixItem: React.FC<IfixedItem> = ({ fixedItem, isSameUser, setRefresh }) =>
             setRefresh && setRefresh((prev) => !prev);
 
         } catch (error) {
-            console.log(error);
+            console.error(error);
         }
     };
 

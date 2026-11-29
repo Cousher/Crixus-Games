@@ -3,11 +3,11 @@ import { motion } from "framer-motion";
 
 interface MainButtonProps {
   text: string | JSX.Element;
-  onClick: () => void;
+  onClick?: () => void;
   disabled?: boolean;
   loading?: boolean;
   submit?: boolean;
-  icon?: any;
+  icon?: React.ReactNode;
   iconPosition?: "left" | "right";
   type?: "button" | "gold" | "danger" | "success" | "warning" | "info" | "dark";
   pulse?: boolean;

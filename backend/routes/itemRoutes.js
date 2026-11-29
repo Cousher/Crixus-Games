@@ -4,7 +4,7 @@ const Item = require("../models/Item");
 const Case = require("../models/Case");
 const { isAuthenticated, isAdmin } = require("../middleware/authMiddleware");
 const { isSafeImageUrl, isValidObjectId } = require("../middleware/security");
-const ALLOWED_RARITIES = new Set(["1", "2", "3", "4", "5"]);
+const { ALLOWED_RARITIES } = require("../utils/helpers");
 
 router.get("/", async (req, res) => {
   try {
@@ -46,7 +46,8 @@ router.post("/", isAuthenticated, isAdmin, async (req, res) => {
 
     res.status(201).json(savedItem);
   } catch (err) {
-    res.status(400).json({ message: err.message });
+    console.error("[items:create]", err.message);
+    res.status(400).json({ message: "Could not create item" });
   }
 });
 
@@ -91,7 +92,8 @@ router.put("/:id", isAuthenticated, isAdmin, async (req, res) => {
     }
     res.json(updateItem);
   } catch (err) {
-    res.status(400).json({ message: err.message });
+    console.error("[items:update]", err.message);
+    res.status(400).json({ message: "Could not update item" });
   }
 });
 

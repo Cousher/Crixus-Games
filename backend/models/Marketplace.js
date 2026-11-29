@@ -38,6 +38,15 @@ const MarketplaceSchema = new mongoose.Schema(
       type: String,
       required: true,
     },
+    lockedAt: {
+      type: Date,
+      default: null,
+    },
+    pendingBuyerId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      default: null,
+    },
   },
   { timestamps: true }
 );
@@ -45,5 +54,7 @@ const MarketplaceSchema = new mongoose.Schema(
 MarketplaceSchema.index({ itemName: 1 });
 MarketplaceSchema.index({ rarity: 1 });
 MarketplaceSchema.index({ price: 1 });
+MarketplaceSchema.index({ item: 1, price: 1 });
+MarketplaceSchema.index({ uniqueId: 1, sellerId: 1 });
 
 module.exports = mongoose.model("Marketplace", MarketplaceSchema);

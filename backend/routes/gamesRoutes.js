@@ -19,6 +19,7 @@ const duel = require("../games/duel");
 const roulette = require("../games/roulette");
 const slotMachines = require("../games/slotMachines");
 const { getRecentWins, recordLiveWin } = require("../utils/liveFeed");
+const { publicAvatarUrl } = require("../utils/avatar");
 
 // Exports
 module.exports = (io) => {
@@ -92,8 +93,8 @@ module.exports = (io) => {
       const winnerUser = {
         name: user.username,
         id: user._id,
-        profilePicture: user.profilePicture
-      }
+        profilePicture: publicAvatarUrl(user),
+      };
 
       // Emit the caseOpened event + record rare drops (R3+) in the live win ticker
       io.emit("caseOpened", {
@@ -153,7 +154,12 @@ module.exports = (io) => {
       const result = await SlotGameController.spin(user._id, betAmount, io);
       res.json(result);
     } catch (error) {
-      res.status(400).json({ message: error.message });
+      const knownClientErrors = new Set(["Invalid bet amount", "Insufficient balance"]);
+      if (error && knownClientErrors.has(error.message)) {
+        return res.status(400).json({ message: error.message });
+      }
+      console.error("[slots] unexpected error:", error);
+      res.status(500).json({ message: "Internal server error" });
     }
   });
 

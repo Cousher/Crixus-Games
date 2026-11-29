@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import Rarities from "../Rarities";
 import { Link } from "react-router-dom";
+import { resolveAvatarUrl } from "../../utils/avatarUrl";
 import { BasicItem } from "../Types";
 
 interface CaseOpenedNotificationProps {
@@ -84,7 +85,7 @@ const CaseOpenedNotification: React.FC<CaseOpenedNotificationProps> = ({
           />
           <Link to={`profile/${user.id}`} className="absolute -bottom-2 flex items-center">
             <img
-              src={user.profilePicture}
+              src={resolveAvatarUrl(user.profilePicture)}
               alt={user.name}
               className="w-12 h-12  z-10 object-cover rounded-full p-2 transition-all hover:scale-110 "
             />

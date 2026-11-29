@@ -323,7 +323,7 @@ const Slots = () => {
           sound.play("bigWin");
           if (audioRef.current && !sound.isMuted()) {
             audioRef.current.volume = 0.22 * sound.getVolume();
-            audioRef.current.play().catch(() => {});
+            audioRef.current.play().catch(() => undefined);
           }
           setWinShakeSeq((s) => s + 1);
           setOpenBigWin(true);

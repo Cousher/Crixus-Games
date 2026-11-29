@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Skeleton from "react-loading-skeleton";
 import { Link } from "react-router-dom";
+import { FALLBACK_AVATAR, resolveAvatarUrl } from "../utils/avatarUrl";
 
 interface AvatarProps {
     image: string;
@@ -10,8 +11,6 @@ interface AvatarProps {
     level: number;
     showLevel?: boolean;
 }
-
-const FALLBACK_AVATAR = "/images/logo-crixus-v2.webp";
 
 // Refined Imperial Rank metallic tiers (replaces acid neon #FF00FF / #0066FF)
 function getTierStyle(level: number) {
@@ -41,8 +40,13 @@ const Avatar: React.FC<AvatarProps> = ({
     level = 0,
     showLevel = false,
 }) => {
+    const resolvedInput = resolveAvatarUrl(image);
     const [loaded, setLoaded] = useState<boolean>(false);
-    const [imgSrc, setImgSrc] = useState<string>(image || FALLBACK_AVATAR);
+    const [imgSrc, setImgSrc] = useState<string>(resolvedInput);
+
+    useEffect(() => {
+        setImgSrc(resolvedInput);
+    }, [resolvedInput]);
 
     const tier = getTierStyle(level);
 
@@ -73,7 +77,7 @@ const Avatar: React.FC<AvatarProps> = ({
             break;
     }
 
-    const effectiveSrc = image ? (imgSrc === FALLBACK_AVATAR && image !== FALLBACK_AVATAR ? image : imgSrc) : FALLBACK_AVATAR;
+    const effectiveSrc = imgSrc || FALLBACK_AVATAR;
 
     return (
         <div className="inline-flex items-center justify-center shrink-0">

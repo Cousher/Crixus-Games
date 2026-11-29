@@ -5,6 +5,8 @@ const PokerSession = require("../models/PokerSession");
 const { chargeUser, creditUser, awardUserXp } = require("../utils/economy");
 const { trackMission } = require("../utils/missions");
 const { recordLiveWin } = require("../utils/liveFeed");
+const { safeSocketHandler } = require("../middleware/security");
+const { publicAvatarUrl } = require("../utils/avatar");
 const {
   createDeck,
   evaluateBestHand,
@@ -1098,12 +1100,15 @@ function pokerHoldemGame(io, options = {}) {
       }
     }
 
-    socket.on("poker:lobby", () => {
+    socket.on("poker:lobby", safeSocketHandler("poker:lobby", () => {
+      if (socket.isRateLimited && socket.isRateLimited()) return;
       socket.emit("poker:lobbyState", buildLobbySummary());
-    });
+    }));
 
-    socket.on("poker:joinTable", (payload = {}) => {
-      const tid = String(payload.tableId || "bronze");
+    socket.on("poker:joinTable", safeSocketHandler("poker:joinTable", (payload) => {
+      if (socket.isRateLimited && socket.isRateLimited()) return;
+      const data = payload && typeof payload === "object" ? payload : {};
+      const tid = String(data.tableId || "bronze");
       const table = tables.get(tid);
       if (!table) return;
 
@@ -1114,9 +1119,10 @@ function pokerHoldemGame(io, options = {}) {
       socket.emit("poker:state", buildPublicTableState(table));
       socket.emit("poker:lobbyState", buildLobbySummary());
       if (uid) sendPrivateHoleCards(table, uid);
-    });
+    }));
 
-    socket.on("poker:sit", async (payload = {}, ack) => {
+    socket.on("poker:sit", safeSocketHandler("poker:sit", async (payload, ack) => {
+      const data = payload && typeof payload === "object" ? payload : {};
       const reply = (res) => {
         if (typeof ack === "function") ack(res);
       };
@@ -1129,17 +1135,17 @@ function pokerHoldemGame(io, options = {}) {
         return reply({ ok: false, message: "Already seated at a table" });
       }
 
-      const tid = String(payload.tableId || "bronze");
+      const tid = String(data.tableId || "bronze");
       const table = tables.get(tid);
       if (!table) return reply({ ok: false, message: "Table not found" });
 
-      const buyIn = Math.floor(Number(payload.buyIn) || 0);
+      const buyIn = Math.floor(Number(data.buyIn) || 0);
       if (!Number.isFinite(buyIn) || buyIn < table.minBuyIn || buyIn > table.maxBuyIn) {
         return reply({ ok: false, message: "Invalid buy-in amount" });
       }
 
       // Find requested seat or first empty seat (bump an idle bot if table is full of bots)
-      let seatIdx = Number.isInteger(payload.seatIndex) ? payload.seatIndex : -1;
+      let seatIdx = Number.isInteger(data.seatIndex) ? data.seatIndex : -1;
       if (seatIdx < 0 || seatIdx >= MAX_SEATS || table.seats[seatIdx] !== null) {
         seatIdx = table.seats.findIndex((s) => s === null);
       }
@@ -1182,7 +1188,7 @@ function pokerHoldemGame(io, options = {}) {
           seatIndex: seatIdx,
           userId: uid,
           username: userDoc.username,
-          profilePicture: userDoc.profilePicture || "/images/logo-crixus-v2.webp",
+          profilePicture: publicAvatarUrl(uid, userDoc.profilePicture),
           level: userLevel,
           isBot: false,
           botMeta: null,
@@ -1229,16 +1235,20 @@ function pokerHoldemGame(io, options = {}) {
       } finally {
         pendingUserOps.delete(uid);
       }
-    });
+    }));
 
-    socket.on("poker:stand", async (payload = {}, ack) => {
+    socket.on("poker:stand", safeSocketHandler("poker:stand", async (payload, ack) => {
+      const data = payload && typeof payload === "object" ? payload : {};
       const reply = (res) => {
         if (typeof ack === "function") ack(res);
       };
       if (!uid) return reply({ ok: false, message: "Login required" });
+      if (socket.isRateLimited && socket.isRateLimited()) {
+        return reply({ ok: false, message: "Too many requests" });
+      }
       if (pendingUserOps.has(uid)) return reply({ ok: false, message: "Operation in progress" });
 
-      const tid = String(payload.tableId || userSeatedTable.get(uid) || "");
+      const tid = String(data.tableId || userSeatedTable.get(uid) || "");
       const table = tables.get(tid);
       if (!table) return reply({ ok: false, message: "Table not found" });
 
@@ -1269,16 +1279,20 @@ function pokerHoldemGame(io, options = {}) {
       } finally {
         pendingUserOps.delete(uid);
       }
-    });
+    }));
 
-    socket.on("poker:rebuy", async (payload = {}, ack) => {
+    socket.on("poker:rebuy", safeSocketHandler("poker:rebuy", async (payload, ack) => {
+      const data = payload && typeof payload === "object" ? payload : {};
       const reply = (res) => {
         if (typeof ack === "function") ack(res);
       };
       if (!uid) return reply({ ok: false, message: "Login required" });
+      if (socket.isRateLimited && socket.isRateLimited()) {
+        return reply({ ok: false, message: "Too many requests" });
+      }
       if (pendingUserOps.has(uid)) return reply({ ok: false, message: "Operation in progress" });
 
-      const tid = String(payload.tableId || userSeatedTable.get(uid) || "");
+      const tid = String(data.tableId || userSeatedTable.get(uid) || "");
       const table = tables.get(tid);
       if (!table) return reply({ ok: false, message: "Table not found" });
 
@@ -1292,7 +1306,7 @@ function pokerHoldemGame(io, options = {}) {
         return reply({ ok: false, message: "Wait until the current hand finishes to rebuy" });
       }
 
-      const amount = Math.floor(Number(payload.amount) || 0);
+      const amount = Math.floor(Number(data.amount) || 0);
       if (amount < table.bigBlind || seat.chips + amount > table.maxBuyIn) {
         return reply({ ok: false, message: "Invalid rebuy amount" });
       }
@@ -1323,20 +1337,38 @@ function pokerHoldemGame(io, options = {}) {
       } finally {
         pendingUserOps.delete(uid);
       }
-    });
+    }));
 
-    socket.on("poker:setBots", (payload = {}, ack) => {
+    socket.on("poker:setBots", safeSocketHandler("poker:setBots", (payload, ack) => {
+      const data = payload && typeof payload === "object" ? payload : {};
       const reply = (res) => {
         if (typeof ack === "function") ack(res);
       };
       if (!uid) return reply({ ok: false, message: "Login required" });
-      const tid = String(payload.tableId || "");
+      if (socket.isRateLimited && socket.isRateLimited()) {
+        return reply({ ok: false, message: "Too many requests" });
+      }
+      const tid = String(data.tableId || "");
       const table = tables.get(tid);
       if (!table) return reply({ ok: false, message: "Table not found" });
       const seat = table.seats.find((s) => s && !s.isBot && s.userId === uid);
       if (!seat) return reply({ ok: false, message: "Must be seated to configure bots" });
 
-      const count = Math.max(0, Math.min(5, Math.floor(Number(payload.count) || 0)));
+      // Prevent one player from altering bots while other human players share the table
+      const humanCount = table.seats.filter((s) => s && !s.isBot).length;
+      if (humanCount > 1) {
+        return reply({
+          ok: false,
+          message: "Bot count can only be changed when you are the only human player at the table",
+        });
+      }
+
+      const now = Date.now();
+      if (table.lastBotChangeAt && now - table.lastBotChangeAt < 10000) {
+        return reply({ ok: false, message: "Please wait a few seconds before changing bots again" });
+      }
+
+      const count = Math.max(0, Math.min(5, Math.floor(Number(data.count) || 0)));
       if (count === 0 && (seat.level || 0) < MIN_PVP_OR_HIGH_STAKE_LEVEL) {
         return reply({
           ok: false,
@@ -1344,6 +1376,7 @@ function pokerHoldemGame(io, options = {}) {
         });
       }
 
+      table.lastBotChangeAt = now;
       table.desiredBots = count;
       syncBots(table);
       broadcastTable(table);
@@ -1354,9 +1387,10 @@ function pokerHoldemGame(io, options = {}) {
         if (ready.length >= 2) scheduleNextHand(table, 900);
       }
       reply({ ok: true, desiredBots: table.desiredBots });
-    });
+    }));
 
-    socket.on("poker:action", (payload = {}, ack) => {
+    socket.on("poker:action", safeSocketHandler("poker:action", (payload, ack) => {
+      const data = payload && typeof payload === "object" ? payload : {};
       const reply = (res) => {
         if (typeof ack === "function") ack(res);
       };
@@ -1364,18 +1398,18 @@ function pokerHoldemGame(io, options = {}) {
       if (socket.isRateLimited && socket.isRateLimited()) {
         return reply({ ok: false, message: "Too many requests" });
       }
-      const tid = String(payload.tableId || userSeatedTable.get(uid) || "");
+      const tid = String(data.tableId || userSeatedTable.get(uid) || "");
       const table = tables.get(tid);
       if (!table) return reply({ ok: false, message: "Table not found" });
 
       const seatIdx = table.seats.findIndex((s) => s && !s.isBot && s.userId === uid);
       if (seatIdx === -1) return reply({ ok: false, message: "Not seated" });
 
-      const res = applyAction(table, seatIdx, payload.action, payload.amount);
+      const res = applyAction(table, seatIdx, data.action, data.amount);
       reply(res);
-    });
+    }));
 
-    socket.on("disconnect", () => {
+    socket.on("disconnect", safeSocketHandler("poker:disconnect", () => {
       if (!uid || !userSeatedTable.has(uid)) return;
       const tid = userSeatedTable.get(uid);
       const table = tables.get(tid);
@@ -1396,7 +1430,7 @@ function pokerHoldemGame(io, options = {}) {
           }
         }, DISCONNECT_GRACE_MS + 500);
       }
-    });
+    }));
   });
 
   return {

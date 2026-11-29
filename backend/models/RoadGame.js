@@ -27,4 +27,6 @@ const RoadGameSchema = new mongoose.Schema({
   createdAt: { type: Date, default: Date.now },
 });
 
+RoadGameSchema.index({ userId: 1, active: 1 });
+
 module.exports = mongoose.model("RoadGame", RoadGameSchema);

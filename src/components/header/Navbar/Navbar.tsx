@@ -62,7 +62,7 @@ const Navbar: React.FC<NavbarProps> = ({
         setLoading(false);
       })
       .catch((error: any) => {
-        console.log(error);
+        console.error(error);
         toast.error(t("toast.loginAgain"));
         Logout();
         setLoading(false);

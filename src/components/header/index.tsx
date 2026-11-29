@@ -13,7 +13,7 @@ import { BasicItem } from "../Types";
 import sound from "../../services/sound";
 import { translateNotificationContent } from "../../services/notificationI18n";
 
-interface CaseOpeningItem {
+export interface CaseOpeningItem {
   caseImage: string;
   timestamp: number;
   user: {
@@ -24,11 +24,15 @@ interface CaseOpeningItem {
   winningItems: BasicItem[];
 }
 
+export interface LiveNotificationPayload {
+  message?: string;
+}
+
 interface HeaderProps {
   onlineUsers: number;
   recentCaseOpenings: CaseOpeningItem[];
-  notification: any;
-  setNotification: React.Dispatch<React.SetStateAction<any>>;
+  notification: LiveNotificationPayload | null;
+  setNotification: React.Dispatch<React.SetStateAction<LiveNotificationPayload | null>>;
 }
 
 interface ItemsQueue {
@@ -59,7 +63,7 @@ const Header: React.FC<HeaderProps> = ({
 
   useEffect(() => {
     if (openNotifications === true) {
-      setNotification([]);
+      setNotification(null);
     }
   }, [openNotifications, setNotification]);
 

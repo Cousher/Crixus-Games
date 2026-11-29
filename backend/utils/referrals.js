@@ -1,6 +1,7 @@
 const crypto = require("crypto");
 const User = require("../models/User");
 const Notification = require("../models/Notification");
+const { escapeRegex } = require("./helpers");
 
 // ---------------------------------------------------------------------------
 // Referral System — "Legión de Gladiadores"
@@ -23,19 +24,19 @@ const REFERRAL_MILESTONES = [
   { count: 10, reward: 18000, titleKey: "emperor" },
 ];
 
-const escapeRegex = (str) => String(str).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-
 const normalizeReferralCode = (raw) => {
   if (typeof raw !== "string") return "";
   return raw.trim().slice(0, 40);
 };
 
+const EPHEMERAL_FALLBACK_SALT = crypto.randomBytes(16).toString("hex");
+
 const hashIp = (ip) => {
   if (!ip || typeof ip !== "string") return "";
-  const salt = process.env.JWT_SECRET || "crixus-ref-salt";
+  const salt = process.env.REFERRAL_IP_SALT || process.env.JWT_SECRET || EPHEMERAL_FALLBACK_SALT;
   return crypto
-    .createHash("sha256")
-    .update(`${salt}:${ip.trim()}`)
+    .createHmac("sha256", salt)
+    .update(ip.trim())
     .digest("hex")
     .slice(0, 32);
 };

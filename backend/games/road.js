@@ -3,6 +3,7 @@ const RoadGame = require("../models/RoadGame");
 const { chargeUser, creditUser, awardUserXp } = require("../utils/economy");
 const { trackMission, MIN_MISSION_BET } = require("../utils/missions");
 const { recordLiveWin } = require("../utils/liveFeed");
+const { round2 } = require("../utils/helpers");
 
 const HOUSE_EDGE = 0.02; // 2% edge -> 98% RTP across all difficulties
 const MIN_BET = 1;
@@ -17,12 +18,15 @@ const DIFFICULTIES = {
   hardcore: { totalSteps: 12, trapChance: 0.4 }, // 60% survive/step -> up to 450.19x
 };
 
-const round2 = (n) => Math.floor(n * 100) / 100;
+const getDifficultyConfig = (difficulty) =>
+  typeof difficulty === "string" && Object.prototype.hasOwnProperty.call(DIFFICULTIES, difficulty)
+    ? DIFFICULTIES[difficulty]
+    : null;
 
 // Multiplier at step `step` (0 = start platform -> 1.00x).
 // Exact formula: floor((1 - HOUSE_EDGE) / (surviveChance ^ step) * 100) / 100
 const multiplierFor = (step, difficulty) => {
-  const cfg = DIFFICULTIES[difficulty];
+  const cfg = getDifficultyConfig(difficulty);
   if (!cfg || step <= 0) return 1;
   const survive = 1 - cfg.trapChance;
   const raw = (1 - HOUSE_EDGE) / Math.pow(survive, step);
@@ -30,7 +34,7 @@ const multiplierFor = (step, difficulty) => {
 };
 
 const multipliersTable = (difficulty) => {
-  const cfg = DIFFICULTIES[difficulty];
+  const cfg = getDifficultyConfig(difficulty);
   if (!cfg) return [];
   return Array.from({ length: cfg.totalSteps }, (_, i) => multiplierFor(i + 1, difficulty));
 };
@@ -94,7 +98,7 @@ const start = async (userId, rawBetAmount, difficulty, io) => {
     return { status: 400, message: "Invalid bet amount" };
   }
 
-  const cfg = DIFFICULTIES[difficulty];
+  const cfg = getDifficultyConfig(difficulty);
   if (!cfg) {
     return { status: 400, message: "Invalid difficulty" };
   }
@@ -228,13 +232,12 @@ const step = async (userId, io) => {
           multiplier: mult,
           payout,
         });
+        io.to(userId.toString()).emit("userDataUpdated", {
+          walletBalance: updatedUser.walletBalance,
+          xp: updatedUser.xp,
+          level: updatedUser.level,
+        });
       }
-
-      io.to(userId.toString()).emit("userDataUpdated", {
-        walletBalance: updatedUser.walletBalance,
-        xp: updatedUser.xp,
-        level: updatedUser.level,
-      });
 
       return {
         status: 200,
@@ -245,7 +248,7 @@ const step = async (userId, io) => {
         crashStep: closed.crashStep,
         serverSeed: closed.serverSeed,
         hash: closed.hash,
-        walletBalance: updatedUser.walletBalance,
+        walletBalance: updatedUser ? updatedUser.walletBalance : undefined,
       };
     }
 
@@ -312,13 +315,12 @@ const cashout = async (userId, io) => {
         multiplier: mult,
         payout,
       });
+      io.to(userId.toString()).emit("userDataUpdated", {
+        walletBalance: updatedUser.walletBalance,
+        xp: updatedUser.xp,
+        level: updatedUser.level,
+      });
     }
-
-    io.to(userId.toString()).emit("userDataUpdated", {
-      walletBalance: updatedUser.walletBalance,
-      xp: updatedUser.xp,
-      level: updatedUser.level,
-    });
 
     return {
       status: 200,
@@ -329,7 +331,7 @@ const cashout = async (userId, io) => {
       crashStep: game.crashStep,
       serverSeed: game.serverSeed,
       hash: game.hash,
-      walletBalance: updatedUser.walletBalance,
+      walletBalance: updatedUser ? updatedUser.walletBalance : undefined,
     };
   } finally {
     inFlightUsers.delete(userKey);

@@ -2,6 +2,8 @@ const crypto = require("crypto");
 const { chargeUser, creditUser } = require("../utils/economy");
 const { trackMission, MIN_MISSION_BET } = require("../utils/missions");
 const { recordLiveWin } = require("../utils/liveFeed");
+const { safeSocketHandler } = require("../middleware/security");
+const { publicAvatarUrl } = require("../utils/avatar");
 
 // winners are paid 1.95x (2.5% house edge / 97.5% RTP): fichas need a sink so
 // the economy keeps its scarcity.
@@ -21,7 +23,7 @@ const coinFlip = (io) => {
   const pendingBets = new Set();
 
   io.on("connection", (socket) => {
-    socket.on("coinFlip:bet", async (rawBet, choice) => {
+    socket.on("coinFlip:bet", safeSocketHandler("coinFlip:bet", async (rawBet, choice) => {
       if (socket.isRateLimited && socket.isRateLimited()) return;
       const userId = socket.userId ? socket.userId.toString() : null;
       if (!userId) return; // unauthenticated sockets can't bet
@@ -69,7 +71,7 @@ const coinFlip = (io) => {
         gameState[side].players[userId] = {
           _id: updatedUser._id,
           username: updatedUser.username,
-          profilePicture: updatedUser.profilePicture,
+          profilePicture: publicAvatarUrl(updatedUser),
           level: updatedUser.level,
           fixedItem: updatedUser.fixedItem,
         };
@@ -82,11 +84,11 @@ const coinFlip = (io) => {
 
         io.emit("coinFlip:gameState", gameState);
       } catch (err) {
-        console.log(err);
+        console.error("[coinFlip:bet]", err);
       } finally {
         pendingBets.delete(userId);
       }
-    });
+    }));
   });
 
 

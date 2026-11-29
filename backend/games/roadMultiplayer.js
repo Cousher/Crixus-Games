@@ -9,6 +9,9 @@ const {
 const { chargeUser, creditUser, awardUserXp } = require("../utils/economy");
 const { trackMission, MIN_MISSION_BET } = require("../utils/missions");
 const { recordLiveWin } = require("../utils/liveFeed");
+const { safeSocketHandler } = require("../middleware/security");
+const { publicAvatarUrl } = require("../utils/avatar");
+const { round2 } = require("../utils/helpers");
 
 const DIFFICULTY = "medium"; // 18 steps, 20% trap/step, 98% RTP -> up to 54.40x
 const CFG = DIFFICULTIES[DIFFICULTY];
@@ -24,7 +27,6 @@ const STEP_INTERVAL_MS = 2200;
 const REVEAL_PAUSE_MS = 4500;
 const HISTORY_SIZE = 15;
 
-const round2 = (n) => Math.floor(n * 100) / 100;
 const payoutFor = (bet, multiplier) => Math.min(MAX_PAYOUT, round2(bet * multiplier));
 
 /**
@@ -285,12 +287,12 @@ const roadMultiplayerGame = (io, options = {}) => {
     // Late joiners get the current live arena state immediately
     socket.emit("road:state", buildPublicState());
 
-    socket.on("road:requestSync", () => {
+    socket.on("road:requestSync", safeSocketHandler("road:requestSync", () => {
       if (socket.isRateLimited && socket.isRateLimited()) return;
       socket.emit("road:state", buildPublicState());
-    });
+    }));
 
-    socket.on("road:bet", async (payload, ack) => {
+    socket.on("road:bet", safeSocketHandler("road:bet", async (payload, ack) => {
       const reply = (res) => {
         if (typeof ack === "function") ack(res);
       };
@@ -354,7 +356,7 @@ const roadMultiplayerGame = (io, options = {}) => {
         players.set(userId, {
           userId,
           username: updatedUser.username,
-          profilePicture: updatedUser.profilePicture || "",
+          profilePicture: publicAvatarUrl(updatedUser),
           level: updatedUser.level || 0,
           bet,
           status: "active",
@@ -382,9 +384,9 @@ const roadMultiplayerGame = (io, options = {}) => {
       } finally {
         pendingBets.delete(userId);
       }
-    });
+    }));
 
-    socket.on("road:cashout", async (ack) => {
+    socket.on("road:cashout", safeSocketHandler("road:cashout", async (ack) => {
       const reply = (res) => {
         if (typeof ack === "function") ack(res);
       };
@@ -407,7 +409,7 @@ const roadMultiplayerGame = (io, options = {}) => {
 
       const ok = await cashOutPlayer(userId, currentStep, "cashout", socket);
       reply({ ok });
-    });
+    }));
   });
 
   // Boot the first live arena round immediately

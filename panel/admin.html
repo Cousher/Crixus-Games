@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src https://crixus.com.ar http://localhost:5000; img-src https: data:; base-uri 'none'; form-action 'none';"/>
 <title>Panel Crixus</title>
 <style>
   :root{--bg:#151225;--card:#1c1a31;--card2:#19172d;--acc:#e0218a;--txt:#fff;--mut:#9a93b8;--ok:#36d399;--err:#f87272;}
@@ -117,7 +118,17 @@
   <div class="tab hide" id="tab-users">
     <div class="card">
       <h2>Usuarios</h2>
+      <div class="row" style="margin-bottom:12px;align-items:flex-end">
+        <div>
+          <label for="userSearch">Buscar (usuario, email o alias)</label>
+          <input id="userSearch" placeholder="Filtrar…"/>
+        </div>
+        <div style="flex:0 0 auto">
+          <button id="userSearchBtn" class="sec" type="button">Buscar</button>
+        </div>
+      </div>
       <div id="usersList"><p class="muted">Cargando…</p></div>
+      <div id="usersPager" class="row" style="margin-top:12px;align-items:center;justify-content:space-between"></div>
     </div>
   </div>
 </div>
@@ -324,10 +335,18 @@ async function deleteCase(id){
 }
 
 /* ---------- USERS ---------- */
-async function loadUsers(){
+let usersPage = 1;
+async function loadUsers(page = 1){
+  usersPage = Math.max(1, page);
   const root = document.getElementById("usersList");
+  const pager = document.getElementById("usersPager");
+  const q = (document.getElementById("userSearch")?.value || "").trim();
+  const qs = `?paginated=1&page=${usersPage}&limit=50` + (q ? `&q=${encodeURIComponent(q)}` : "");
   try{
-    const users = await api("GET", "/admin/users");
+    const res = await api("GET", "/admin/users" + qs);
+    const users = Array.isArray(res) ? res : (res.users || []);
+    const total = Array.isArray(res) ? users.length : (res.total || 0);
+    const totalPages = Array.isArray(res) ? 1 : (res.totalPages || 1);
     const table = el("table");
     const header = el("tr");
     header.append(el("th", null, "Usuario"), el("th", null, "Email"), el("th", null, "Alias"), el("th", null, "Admin"), el("th", null, "Saldo"), el("th"));
@@ -350,6 +369,15 @@ async function loadUsers(){
       table.append(tr);
     });
     root.replaceChildren(table);
+    if(pager){
+      const prevBtn = el("button", { class: "sec", type: "button" }, "← Anterior");
+      prevBtn.disabled = usersPage <= 1;
+      prevBtn.addEventListener("click", () => loadUsers(usersPage - 1));
+      const nextBtn = el("button", { class: "sec", type: "button" }, "Siguiente →");
+      nextBtn.disabled = usersPage >= totalPages;
+      nextBtn.addEventListener("click", () => loadUsers(usersPage + 1));
+      pager.replaceChildren(prevBtn, el("span", { class: "muted" }, `Página ${usersPage} / ${totalPages} (${total} usuarios)`), nextBtn);
+    }
   }catch(e){
     root.replaceChildren(el("p", { class: "muted" }, "Error: " + e.message));
   }
@@ -364,6 +392,8 @@ document.getElementById("loginBtn").addEventListener("click", login);
 document.getElementById("logoutBtn").addEventListener("click", logout);
 document.getElementById("createItemBtn").addEventListener("click", createItem);
 document.getElementById("createCaseBtn").addEventListener("click", createCase);
+document.getElementById("userSearchBtn").addEventListener("click", () => loadUsers(1));
+document.getElementById("userSearch").addEventListener("keydown", e => { if(e.key === "Enter") loadUsers(1); });
 document.querySelectorAll("#tabsBar button").forEach(b => b.addEventListener("click", () => switchTab(b.dataset.tab)));
 document.getElementById("logPass").addEventListener("keydown", e => { if(e.key === "Enter") login(); });
 </script>

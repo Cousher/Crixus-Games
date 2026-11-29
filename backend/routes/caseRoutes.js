@@ -10,7 +10,8 @@ router.get("/", async (req, res) => {
     const cases = await Case.find().select('-items');
     res.json(cases);
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    console.error("[cases:list]", err.message);
+    res.status(500).json({ message: "Internal server error" });
   }
 });
 
@@ -34,7 +35,8 @@ router.post("/", isAuthenticated, isAdmin, async (req, res) => {
     const savedCase = await newCase.save();
     res.status(201).json(savedCase);
   } catch (err) {
-    res.status(400).json({ message: err.message });
+    console.error("[cases:create]", err.message);
+    res.status(400).json({ message: "Could not create case" });
   }
 });
 
@@ -98,7 +100,8 @@ router.put("/:id", isAuthenticated, isAdmin, async (req, res) => {
     }
     res.json(updatedCase);
   } catch (err) {
-    res.status(400).json({ message: err.message });
+    console.error("[cases:update]", err.message);
+    res.status(400).json({ message: "Could not update case" });
   }
 });
 
@@ -113,7 +116,8 @@ router.delete("/:id", isAuthenticated, isAdmin, async (req, res) => {
     }
     res.json({ message: "Case deleted" });
   } catch (err) {
-    res.status(400).json({ message: err.message });
+    console.error("[cases:delete]", err.message);
+    res.status(500).json({ message: "Internal server error" });
   }
 });
 

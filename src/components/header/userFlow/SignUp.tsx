@@ -127,7 +127,6 @@ const SignUpPage: React.FC = () => {
       <div className="pt-1">
         <MainButton
           text={t("auth.signUp")}
-          onClick={() => {}}
           disabled={loading}
           loading={loading}
           type="success"

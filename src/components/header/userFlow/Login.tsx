@@ -109,7 +109,6 @@ const LoginPage: React.FC = () => {
       <div className="pt-1">
         <MainButton
           text={t("auth.signIn")}
-          onClick={() => {}}
           disabled={loadingButton}
           loading={loadingButton}
           submit

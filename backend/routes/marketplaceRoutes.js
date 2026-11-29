@@ -2,6 +2,8 @@ const express = require("express");
 const mongoose = require("mongoose");
 const router = express.Router();
 const { isAuthenticated } = require("../middleware/authMiddleware");
+const { marketplaceWriteLimiter, heavyReadLimiter } = require("../middleware/rateLimits");
+const { ALLOWED_RARITIES, escapeRegex } = require("../utils/helpers");
 
 const User = require("../models/User");
 const Item = require("../models/Item");
@@ -9,10 +11,9 @@ const Case = require("../models/Case");
 const Marketplace = require("../models/Marketplace");
 const Notification = require("../models/Notification");
 
-// share of each sale that is destroyed (money sink against inflation)
+// Share of each sale that is destroyed (money sink against inflation)
 const MARKET_FEE = 0.05;
-const ALLOWED_RARITIES = new Set(["1", "2", "3", "4", "5"]);
-const escapeRegex = (str) => String(str).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const LOCK_STALE_MS = 30 * 1000; // stale 2-phase purchase locks auto-expire after 30s
 
 // Anti-transfer price bands by rarity & parent case price: blocks alt-account
 // currency laundering via overpriced Common/Rare items while keeping genuine
@@ -35,7 +36,7 @@ const getPriceBounds = (rarity, casePrice = 500) => {
 
 module.exports = (io) => {
   // Create new listing
-  router.post("/", isAuthenticated, async (req, res) => {
+  router.post("/", isAuthenticated, marketplaceWriteLimiter, async (req, res) => {
     try {
       const { item: uniqueId } = req.body;
       const numericPrice = Number(req.body.price);
@@ -106,7 +107,28 @@ module.exports = (io) => {
         uniqueId: inventoryItem.uniqueId,
       });
 
-      await marketplaceItem.save();
+      try {
+        await marketplaceItem.save();
+      } catch (saveErr) {
+        // Restore the item to the seller's inventory if persisting the listing fails
+        await User.updateOne(
+          { _id: user._id },
+          {
+            $push: {
+              inventory: {
+                _id: itemDocument._id,
+                name: itemDocument.name,
+                image: itemDocument.image,
+                rarity: itemDocument.rarity,
+                case: itemDocument.case,
+                createdAt: inventoryItem.createdAt || new Date(),
+                uniqueId: inventoryItem.uniqueId,
+              },
+            },
+          }
+        ).catch(() => {});
+        throw saveErr;
+      }
 
       res.json(marketplaceItem);
     } catch (err) {
@@ -116,7 +138,7 @@ module.exports = (io) => {
   });
 
   // Get all listings
-  router.get("/", async (req, res) => {
+  router.get("/", heavyReadLimiter, async (req, res) => {
     try {
       const page = Math.max(1, parseInt(req.query.page, 10) || 1);
       const limit = Math.min(100, Math.max(1, parseInt(req.query.limit, 10) || 30));
@@ -210,36 +232,56 @@ module.exports = (io) => {
   });
 
   // Delete listing
-  router.delete("/:id", isAuthenticated, async (req, res) => {
+  router.delete("/:id", isAuthenticated, marketplaceWriteLimiter, async (req, res) => {
     try {
       const listingId = String(req.params.id);
-      // atomically remove only if it belongs to this seller
+      const staleCutoff = new Date(Date.now() - LOCK_STALE_MS);
+      // Atomically remove only if it belongs to this seller and is not locked by an active purchase
       const item = await Marketplace.findOneAndDelete({
         uniqueId: listingId,
         sellerId: req.user._id,
+        $or: [
+          { lockedAt: null },
+          { lockedAt: { $exists: false } },
+          { lockedAt: { $lte: staleCutoff } },
+        ],
       });
 
       if (!item) {
         return res.status(404).json({ message: "Item not found" });
       }
 
-      // give the item back to the seller's inventory
-      await User.updateOne(
-        { _id: req.user._id },
-        {
-          $push: {
-            inventory: {
-              _id: item.item,
-              name: item.itemName,
-              image: item.itemImage,
-              rarity: item.rarity,
-              case: item.case,
-              createdAt: new Date(), // acquired now, so it sorts as newest
-              uniqueId: item.uniqueId,
+      // Give the item back to the seller's inventory; if DB write fails, recreate listing
+      try {
+        await User.updateOne(
+          { _id: req.user._id },
+          {
+            $push: {
+              inventory: {
+                _id: item.item,
+                name: item.itemName,
+                image: item.itemImage,
+                rarity: item.rarity,
+                case: item.case,
+                createdAt: new Date(), // acquired now, so it sorts as newest
+                uniqueId: item.uniqueId,
+              },
             },
-          },
-        }
-      );
+          }
+        );
+      } catch (restoreErr) {
+        await Marketplace.create({
+          sellerId: item.sellerId,
+          item: item.item,
+          case: item.case,
+          uniqueId: item.uniqueId,
+          price: item.price,
+          itemName: item.itemName,
+          itemImage: item.itemImage,
+          rarity: item.rarity,
+        }).catch(() => {});
+        throw restoreErr;
+      }
 
       res.json({ message: "Item removed" });
     } catch (err) {
@@ -248,8 +290,8 @@ module.exports = (io) => {
     }
   });
 
-  // Buy an item
-  router.post("/buy/:id", isAuthenticated, async (req, res) => {
+  // Buy an item (2-phase atomic lock so failed/interrupted debits never destroy the listing)
+  router.post("/buy/:id", isAuthenticated, marketplaceWriteLimiter, async (req, res) => {
     try {
       const buyerId = req.user._id;
       if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
@@ -270,8 +312,22 @@ module.exports = (io) => {
         return res.status(400).json({ message: "You can't buy your own listing" });
       }
 
-      // atomically claim the listing so two buyers can't both purchase it
-      const claimed = await Marketplace.findOneAndDelete({ _id: listing._id });
+      // Phase 1: Atomically lock the listing so two concurrent buyers cannot both claim it
+      const now = new Date();
+      const staleCutoff = new Date(now.getTime() - LOCK_STALE_MS);
+      const claimed = await Marketplace.findOneAndUpdate(
+        {
+          _id: listing._id,
+          sellerId: { $ne: buyerId },
+          $or: [
+            { lockedAt: null },
+            { lockedAt: { $exists: false } },
+            { lockedAt: { $lte: staleCutoff } },
+          ],
+        },
+        { $set: { lockedAt: now, pendingBuyerId: buyerId } },
+        { new: true }
+      );
       if (!claimed) {
         return res.status(404).json({ message: "Item no longer available" });
       }
@@ -286,27 +342,33 @@ module.exports = (io) => {
         uniqueId: claimed.uniqueId,
       };
 
-      // atomically debit the buyer and grant the item only if the balance covers it
-      const updatedBuyer = await User.findOneAndUpdate(
-        { _id: buyerId, walletBalance: { $gte: claimed.price } },
-        { $inc: { walletBalance: -claimed.price }, $push: { inventory: inventoryItem } },
-        { new: true }
-      );
+      // Phase 2: Atomically debit buyer and grant item only if balance covers price
+      let updatedBuyer = null;
+      try {
+        updatedBuyer = await User.findOneAndUpdate(
+          { _id: buyerId, walletBalance: { $gte: claimed.price } },
+          { $inc: { walletBalance: -claimed.price }, $push: { inventory: inventoryItem } },
+          { new: true }
+        );
+      } catch (debitErr) {
+        await Marketplace.updateOne(
+          { _id: claimed._id, pendingBuyerId: buyerId },
+          { $set: { lockedAt: null, pendingBuyerId: null } }
+        ).catch(() => {});
+        throw debitErr;
+      }
 
       if (!updatedBuyer) {
-        // payment failed: put the listing back on the market
-        await Marketplace.create({
-          sellerId: claimed.sellerId,
-          item: claimed.item,
-          case: claimed.case,
-          uniqueId: claimed.uniqueId,
-          price: claimed.price,
-          itemName: claimed.itemName,
-          itemImage: claimed.itemImage,
-          rarity: claimed.rarity,
-        });
+        // Payment failed: cleanly release the lock without destroying the listing
+        await Marketplace.updateOne(
+          { _id: claimed._id, pendingBuyerId: buyerId },
+          { $set: { lockedAt: null, pendingBuyerId: null } }
+        );
         return res.status(400).json({ message: "Insufficient balance" });
       }
+
+      // Phase 3: Remove the finalized listing and credit seller minus market fee
+      await Marketplace.deleteOne({ _id: claimed._id, pendingBuyerId: buyerId });
 
       // pay the seller minus the market fee. The fee is not credited to anyone:
       // it's burned, acting as a money sink that keeps the economy from inflating.

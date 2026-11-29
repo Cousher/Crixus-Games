@@ -37,7 +37,7 @@ const ConfirmPurchaseModal: React.FC<Props> = ({
       toast.success(t("toast.purchaseSuccess"));
     } catch (error: any) {
       toast.error(translateApiMessage(error, t("toast.connError")));
-      console.log(error);
+      console.error(error);
     }finally{
       setLoading(false);
       onClose();

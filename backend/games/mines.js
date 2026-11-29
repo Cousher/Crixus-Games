@@ -223,13 +223,12 @@ const settleCashout = async (userId, io, preloadedGame = null) => {
       multiplier,
       payout,
     });
+    io.to(userId.toString()).emit("userDataUpdated", {
+      walletBalance: updatedUser.walletBalance,
+      xp: updatedUser.xp,
+      level: updatedUser.level,
+    });
   }
-
-  io.to(userId.toString()).emit("userDataUpdated", {
-    walletBalance: updatedUser.walletBalance,
-    xp: updatedUser.xp,
-    level: updatedUser.level,
-  });
 
   return {
     status: 200,

@@ -75,7 +75,7 @@ const SellItemModal: React.FC<Props> = ({ isOpen, onClose, setRefresh }) => {
       toast.success(t("toast.itemListed"), {});
       CloseModal();
     } catch (error: any) {
-      console.log(error);
+      console.error(error);
       toast.error(translateApiMessage(error, t("toast.connError")));
     }
     setLoadingButton(false);
@@ -93,7 +93,7 @@ const SellItemModal: React.FC<Props> = ({ isOpen, onClose, setRefresh }) => {
         ? setInvItems((prev) => [...prev, ...response.items])
         : setInvItems(response.items);
     } catch (error) {
-      console.log(error);
+      console.error(error);
     } finally {
       setLoadingInventory(false);
     }

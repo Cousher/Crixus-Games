@@ -3,6 +3,8 @@ dist/
 .env
 backend/.env
 *.log
+*.bak
+vite.config.ts.timestamp-*
 .agents/
 .gemini/
 .DS_Store

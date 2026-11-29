@@ -41,7 +41,7 @@ const ChooseUpgradeItems: React.FC<ChooseUpgradeItemsProps> = ({
                 const items = await getCases();
                 setAllCases(items || []);
             } catch (error) {
-                console.log(error);
+                console.error(error);
             }
         }
         setLoadingItems(false);
@@ -56,7 +56,7 @@ const ChooseUpgradeItems: React.FC<ChooseUpgradeItemsProps> = ({
                 setSelectedCaseItems(res.items || []);
                 setSortRareFirst(false);
             } catch (error) {
-                console.log(error);
+                console.error(error);
             }
         }
         setLoadingItems(false);
