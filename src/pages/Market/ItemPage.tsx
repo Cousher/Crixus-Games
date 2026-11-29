@@ -115,7 +115,7 @@ const ItemPage: React.FC = () => {
           <FaArrowLeft className="text-[10px]" />
           <span>{t("nav.back")}</span>
         </Link>
-        <h1 className="text-2xl sm:text-3xl md:text-4xl font-black uppercase tracking-[0.14em] bg-gradient-to-b from-[#fff3c4] via-[#e5bc48] to-[#9c7316] bg-clip-text text-transparent text-center">
+        <h1 className="font-display text-2xl sm:text-3xl md:text-4xl font-black uppercase tracking-[0.1em] bg-gradient-to-b from-[#fff3c4] via-[#e5bc48] to-[#9c7316] bg-clip-text text-transparent text-center">
           {items?.items?.[0]?.itemName || t("market.itemListings")}
         </h1>
         <div className="w-[82px] hidden sm:block" />

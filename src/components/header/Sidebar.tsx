@@ -1,4 +1,4 @@
-import { useContext } from "react";
+import { useContext, useEffect, useRef } from "react";
 import { NavLink } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { BsCoin } from "react-icons/bs";
@@ -15,11 +15,59 @@ interface SidebarProps {
   closeSidebar: () => void;
 }
 
+const FOCUSABLE_SELECTOR =
+  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
 const Sidebar: React.FC<SidebarProps> = ({ closeSidebar }) => {
-  const { isLogged, userData, toogleUserFlow, logout } =
-    useContext(UserContext);
+  const { isLogged, userData, toogleUserFlow, logout } = useContext(UserContext);
   const { t, i18n } = useTranslation();
   const es = (i18n.language || "es").startsWith("es");
+  const drawerRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    const prevFocus = document.activeElement as HTMLElement | null;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    const focusTimer = window.setTimeout(() => {
+      const first = drawerRef.current?.querySelector<HTMLElement>(FOCUSABLE_SELECTOR);
+      first?.focus();
+    }, 0);
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        closeSidebar();
+        return;
+      }
+      if (e.key === "Tab" && drawerRef.current) {
+        const focusables = Array.from(
+          drawerRef.current.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)
+        ).filter((el) => el.offsetParent !== null);
+        if (focusables.length === 0) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (e.shiftKey) {
+          if (document.activeElement === first || !drawerRef.current.contains(document.activeElement)) {
+            e.preventDefault();
+            last.focus();
+          }
+        } else if (document.activeElement === last || !drawerRef.current.contains(document.activeElement)) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
+    };
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      window.clearTimeout(focusTimer);
+      window.removeEventListener("keydown", onKeyDown);
+      document.body.style.overflow = prevOverflow;
+      if (prevFocus && prevFocus.isConnected) {
+        prevFocus.focus();
+      }
+    };
+  }, [closeSidebar]);
 
   const handleLogout = () => {
     logout();
@@ -45,12 +93,18 @@ const Sidebar: React.FC<SidebarProps> = ({ closeSidebar }) => {
 
   return (
     <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={es ? "Menú de navegación" : "Navigation menu"}
       className="fixed inset-0 bg-black/82 md:bg-black/75 md:backdrop-blur-sm z-[100] flex"
       onClick={(e) => {
         if (e.target === e.currentTarget) closeSidebar();
       }}
     >
-      <aside className="w-[86vw] max-w-[330px] min-h-screen max-h-screen overflow-y-auto bg-gradient-to-b from-[#1e1811] via-[#15110c] to-[#0e0b08] border-r border-[#d4af37]/35 p-4 flex flex-col gap-5 shadow-[20px_0_60px_rgba(0,0,0,0.9)]">
+      <aside
+        ref={drawerRef}
+        className="w-[86vw] max-w-[330px] min-h-screen max-h-screen overflow-y-auto bg-gradient-to-b from-[#1e1811] via-[#15110c] to-[#0e0b08] border-r border-[#d4af37]/35 p-4 flex flex-col gap-5 shadow-[20px_0_60px_rgba(0,0,0,0.9)]"
+      >
         {/* Drawer Header */}
         <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#2e2418]">
           <div className="flex items-center gap-2.5 min-w-0">
@@ -62,7 +116,7 @@ const Sidebar: React.FC<SidebarProps> = ({ closeSidebar }) => {
               decoding="async"
               className="w-10 h-10 object-cover rounded-full border-2 border-[#d4af37]/65 shadow-[0_0_12px_rgba(212,175,55,0.4)] shrink-0"
             />
-            <span className="font-black text-base gold-text tracking-wide truncate">
+            <span className="font-display font-black text-base gold-text tracking-wide truncate">
               Crixus Games
             </span>
           </div>
@@ -71,10 +125,10 @@ const Sidebar: React.FC<SidebarProps> = ({ closeSidebar }) => {
             <button
               type="button"
               onClick={closeSidebar}
-              aria-label="Cerrar menú"
-              className="w-9 h-9 p-0 rounded-full bg-[#120e09] border border-[#d4af37]/35 text-[#ffe9a8] flex items-center justify-center cursor-pointer"
+              aria-label={es ? "Cerrar menú" : "Close menu"}
+              className="w-10 h-10 p-0 rounded-full bg-[#120e09] border border-[#d4af37]/35 text-[#ffe9a8] hover:border-[#ffd966] flex items-center justify-center transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-[#ffd966]"
             >
-              <IoMdClose className="w-4 h-4 shrink-0" />
+              <IoMdClose className="w-5 h-5 shrink-0" />
             </button>
           </div>
         </div>
@@ -99,7 +153,7 @@ const Sidebar: React.FC<SidebarProps> = ({ closeSidebar }) => {
               closeSidebar();
               toogleUserFlow(true);
             }}
-            className="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-[#b8901f] via-[#ffe28a] to-[#b8901f] text-[#1a1204] font-black text-xs uppercase tracking-wider shadow-[0_0_18px_rgba(212,175,55,0.35)] cursor-pointer"
+            className="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-[#b8901f] via-[#ffe28a] to-[#b8901f] text-[#1a1204] font-black text-xs uppercase tracking-wider shadow-[0_0_18px_rgba(212,175,55,0.35)] cursor-pointer focus-visible:ring-2 focus-visible:ring-[#fff5cc]"
           >
             {t("nav.signIn")}
           </button>
@@ -114,7 +168,7 @@ const Sidebar: React.FC<SidebarProps> = ({ closeSidebar }) => {
               end={link.path === "/"}
               onClick={closeSidebar}
               className={({ isActive }) =>
-                `flex items-center justify-between px-3.5 py-2.5 rounded-xl border text-sm font-bold transition-all ${
+                `flex items-center justify-between px-3.5 py-2.5 rounded-xl border text-sm font-bold transition-colors focus-visible:ring-2 focus-visible:ring-[#ffd966] ${
                   isActive
                     ? "bg-gradient-to-r from-[#2e220d] to-[#1a1409] border-[#d4af37]/70 text-[#ffe9a8]"
                     : "bg-transparent border-transparent text-[#d8ccb2] hover:bg-[#221a10] hover:text-[#ffe9a8]"
@@ -126,7 +180,7 @@ const Sidebar: React.FC<SidebarProps> = ({ closeSidebar }) => {
                 <span>{link.name}</span>
               </div>
               {link.isNew && (
-                <span className="px-1.5 py-0.5 rounded bg-[#d4af37] text-[#1a1204] text-[9px] font-black uppercase">
+                <span className="px-1.5 py-0.5 rounded bg-[#d4af37] text-[#1a1204] text-[10px] font-black uppercase">
                   {t("ux.badge_new")}
                 </span>
               )}
@@ -134,12 +188,12 @@ const Sidebar: React.FC<SidebarProps> = ({ closeSidebar }) => {
           ))}
         </nav>
 
-        {/* Mobile Logout Button (previously missing on small screens!) */}
+        {/* Mobile Logout Button */}
         {isLogged && (
           <button
             type="button"
             onClick={handleLogout}
-            className="mt-auto w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-red-950/35 hover:bg-red-950/60 border border-red-500/35 text-red-300 text-xs font-black uppercase tracking-wider transition-colors cursor-pointer"
+            className="mt-auto w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-red-950/35 hover:bg-red-950/60 border border-red-500/35 text-red-300 text-xs font-black uppercase tracking-wider transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-red-400"
           >
             <IoMdExit className="w-4 h-4 shrink-0" />
             <span>{es ? "Cerrar sesión" : "Sign Out"}</span>

@@ -182,7 +182,7 @@ const Rewards = () => {
                 <div className="w-16 h-16 rounded-full bg-[#241b0e] border-2 border-[#d4af37]/60 flex items-center justify-center shadow-[0_0_28px_rgba(212,175,55,0.3)]">
                     <FaCrown className="text-3xl text-[#ffd966]" />
                 </div>
-                <h1 className="text-2xl font-black uppercase tracking-[0.16em] gold-text">
+                <h1 className="font-display text-2xl font-black uppercase tracking-[0.12em] gold-text">
                     {t("rewards.title")}
                 </h1>
                 <p className="text-sm text-[#a89a80] max-w-md">
@@ -249,7 +249,7 @@ const Rewards = () => {
                             <FaCrown className="text-[#ffd966]" />
                             <span>{es ? "Tesoro del Coliseo" : "Colosseum Treasury"}</span>
                         </div>
-                        <h1 className="text-2xl sm:text-4xl font-black uppercase tracking-[0.15em] gold-text">
+                        <h1 className="font-display text-2xl sm:text-4xl font-black uppercase tracking-[0.1em] gold-text">
                             {t("rewards.title")}
                         </h1>
                         <p className="text-xs sm:text-sm text-[#b9a77a] max-w-lg">

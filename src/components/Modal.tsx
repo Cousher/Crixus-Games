@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { IoMdClose } from "react-icons/io";
 
 interface ModalProps {
@@ -8,14 +8,69 @@ interface ModalProps {
   width?: string;
 }
 
+const FOCUSABLE_SELECTOR =
+  'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
 const Modal: React.FC<ModalProps> = ({ children, open, setOpen, width = "600px" }) => {
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
+
   useEffect(() => {
     if (!open) return;
+
+    previousFocusRef.current = document.activeElement as HTMLElement | null;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    // Focus dialog container or first focusable control on open
+    const focusTimer = window.setTimeout(() => {
+      const container = dialogRef.current;
+      if (!container) return;
+      const focusables = container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR);
+      if (focusables.length > 0) {
+        focusables[0].focus();
+      } else {
+        container.focus();
+      }
+    }, 0);
+
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
+      if (e.key === "Escape") {
+        setOpen(false);
+        return;
+      }
+      if (e.key === "Tab" && dialogRef.current) {
+        const focusables = Array.from(
+          dialogRef.current.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)
+        ).filter((el) => el.offsetParent !== null);
+
+        if (focusables.length === 0) {
+          e.preventDefault();
+          return;
+        }
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (e.shiftKey) {
+          if (document.activeElement === first || !dialogRef.current.contains(document.activeElement)) {
+            e.preventDefault();
+            last.focus();
+          }
+        } else if (document.activeElement === last || !dialogRef.current.contains(document.activeElement)) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
     };
+
     window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+    return () => {
+      window.clearTimeout(focusTimer);
+      window.removeEventListener("keydown", onKeyDown);
+      document.body.style.overflow = prevOverflow;
+      if (previousFocusRef.current && previousFocusRef.current.isConnected) {
+        previousFocusRef.current.focus();
+      }
+    };
   }, [open, setOpen]);
 
   if (!open) return null;
@@ -35,20 +90,22 @@ const Modal: React.FC<ModalProps> = ({ children, open, setOpen, width = "600px" 
       onClick={handleClose}
     >
       <div
-        className="max-h-[90vh] w-full flex flex-col overflow-y-auto rounded-2xl border border-[#d4af37]/40 bg-gradient-to-b from-[#1f1912] via-[#15110c] to-[#0f0c08] shadow-[0_30px_80px_rgba(0,0,0,0.92),inset_0_1px_0_rgba(255,233,168,0.12)] relative"
+        ref={dialogRef}
+        tabIndex={-1}
+        className="max-h-[90vh] w-full flex flex-col overflow-y-auto rounded-2xl border border-[#d4af37]/40 bg-gradient-to-b from-[#1f1912] via-[#15110c] to-[#0f0c08] shadow-[0_30px_80px_rgba(0,0,0,0.92),inset_0_1px_0_rgba(255,233,168,0.12)] relative outline-none"
         style={{ maxWidth: width }}
       >
         {/* Top Imperial Accent Hairline */}
         <div className="w-full h-[2px] bg-gradient-to-r from-transparent via-[#d4af37]/80 to-transparent shrink-0" />
 
-        {/* Close Button */}
+        {/* Close Button (40x40 touch target) */}
         <button
           type="button"
-          className="absolute top-3 right-3 z-10 w-8 h-8 p-0 rounded-full bg-[#130f0a] border border-[#d4af37]/30 text-[#c8bba0] hover:text-[#ffe9a8] hover:border-[#ffd966] flex items-center justify-center transition-colors cursor-pointer"
+          className="absolute top-3 right-3 z-10 w-10 h-10 p-0 rounded-full bg-[#130f0a] border border-[#d4af37]/35 text-[#c8bba0] hover:text-[#ffe9a8] hover:border-[#ffd966] flex items-center justify-center transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-[#ffd966]"
           onClick={() => setOpen(false)}
           aria-label="Cerrar ventana"
         >
-          <IoMdClose className="w-4 h-4 shrink-0" />
+          <IoMdClose className="w-5 h-5 shrink-0" />
         </button>
 
         {/* Modal Content */}

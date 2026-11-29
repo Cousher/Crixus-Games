@@ -1,11 +1,21 @@
-import { Link, NavLink } from "react-router-dom";
-import { useContext, useEffect, useState } from "react";
+import { Link, NavLink, useLocation } from "react-router-dom";
+import { useContext, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "react-toastify";
 import { MdOutlineSell } from "react-icons/md";
 import { BsCoin } from "react-icons/bs";
 import { GiCrossedSwords, GiUpgrade, GiMineExplosion, GiPokerHand } from "react-icons/gi";
-import { FaGift, FaBars, FaDice, FaRocket, FaFire, FaWind, FaPaw, FaCompactDisc } from "react-icons/fa";
+import {
+  FaGift,
+  FaBars,
+  FaDice,
+  FaRocket,
+  FaFire,
+  FaWind,
+  FaPaw,
+  FaCompactDisc,
+  FaChevronDown,
+} from "react-icons/fa";
 import UserContext from "../../../UserContext";
 import { me } from "../../../services/auth/auth";
 import RightContent from "./RightContent";
@@ -28,6 +38,9 @@ const Navbar: React.FC<NavbarProps> = ({
   setOpenSidebar,
 }) => {
   const [loading, setLoading] = useState<boolean>(true);
+  const [moreOpen, setMoreOpen] = useState<boolean>(false);
+  const moreRef = useRef<HTMLDivElement | null>(null);
+  const location = useLocation();
   const { t, i18n } = useTranslation();
   const es = (i18n.language || "es").startsWith("es");
 
@@ -70,15 +83,42 @@ const Navbar: React.FC<NavbarProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isLogged, userData]);
 
-  const gameLinks = [
+  // Close "More Games" popover on navigation or outside click
+  useEffect(() => {
+    setMoreOpen(false);
+  }, [location.pathname]);
+
+  useEffect(() => {
+    if (!moreOpen) return;
+    const onOutside = (e: MouseEvent) => {
+      if (moreRef.current && !moreRef.current.contains(e.target as Node)) {
+        setMoreOpen(false);
+      }
+    };
+    const onEsc = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMoreOpen(false);
+    };
+    document.addEventListener("mousedown", onOutside);
+    window.addEventListener("keydown", onEsc);
+    return () => {
+      document.removeEventListener("mousedown", onOutside);
+      window.removeEventListener("keydown", onEsc);
+    };
+  }, [moreOpen]);
+
+  // Primary featured links fit cleanly on 1024px+ laptops with zero horizontal scrollbar
+  const featuredGameLinks = [
     { name: t("nav.poker"), path: "/poker", icon: <GiPokerHand className="text-base" />, isNew: true },
     { name: t("nav.roulette"), path: "/roulette", icon: <FaCompactDisc className="text-sm" />, isNew: true },
     { name: t("nav.slots"), path: "/slot", icon: <FaDice className="text-sm" />, isNew: true },
+    { name: t("nav.mines"), path: "/mines", icon: <GiMineExplosion className="text-base" /> },
     { name: t("nav.caza"), path: "/caza", icon: <FaPaw className="text-sm" /> },
+    { name: t("nav.crash"), path: "/crash", icon: <FaRocket className="text-sm" /> },
+  ];
+
+  const moreGameLinks = [
     { name: t("nav.balloon"), path: "/balloon", icon: <FaWind className="text-sm" /> },
     { name: t("nav.road"), path: "/road", icon: <FaFire className="text-sm" /> },
-    { name: t("nav.crash"), path: "/crash", icon: <FaRocket className="text-sm" /> },
-    { name: t("nav.mines"), path: "/mines", icon: <GiMineExplosion className="text-base" /> },
     { name: t("nav.coinflip"), path: "/coinflip", icon: <BsCoin className="text-sm" /> },
     { name: es ? "Duelos 1v1" : "1v1 Duels", path: "/duel", icon: <GiCrossedSwords className="text-base" /> },
     { name: t("nav.upgrade"), path: "/upgrade", icon: <GiUpgrade className="text-base" /> },
@@ -89,12 +129,14 @@ const Navbar: React.FC<NavbarProps> = ({
     { name: t("nav.rewards"), path: "/rewards", icon: <FaGift className="text-sm" /> },
   ];
 
+  const isMoreActive = moreGameLinks.some((g) => location.pathname.startsWith(g.path));
+
   const renderNavLink = (link: { name: string; path: string; icon: JSX.Element; isNew?: boolean }) => (
     <NavLink
       to={link.path}
       key={link.path}
       className={({ isActive }) =>
-        `group relative shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs xl:text-sm font-bold whitespace-nowrap transition-all border ${
+        `group relative shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs xl:text-sm font-bold whitespace-nowrap transition-colors border ${
           isActive
             ? "bg-gradient-to-b from-[#33260e] to-[#1e1608] border-[#d4af37]/75 text-[#ffe9a8] shadow-[0_0_16px_rgba(212,175,55,0.22)]"
             : "bg-transparent border-transparent text-[#c8bba0] hover:text-[#ffe9a8] hover:bg-[#231b10]/70 hover:border-[#d4af37]/25"
@@ -121,9 +163,9 @@ const Navbar: React.FC<NavbarProps> = ({
 
   return (
     <div className="w-full flex justify-center">
-      <nav className="w-full max-w-[1600px] rounded-2xl border border-[#d4af37]/35 bg-gradient-to-b from-[#1e1811]/98 via-[#15110c]/98 to-[#100d09]/98 md:from-[#1e1811]/95 md:via-[#15110c]/95 md:to-[#100d09]/95 md:backdrop-blur-md shadow-[0_14px_40px_rgba(0,0,0,0.75),inset_0_1px_0_rgba(255,233,168,0.12)] overflow-hidden">
+      <nav className="w-full max-w-[1440px] rounded-2xl border border-[#d4af37]/35 bg-gradient-to-b from-[#1e1811]/98 via-[#15110c]/98 to-[#100d09]/98 md:from-[#1e1811]/95 md:via-[#15110c]/95 md:to-[#100d09]/95 md:backdrop-blur-md shadow-[0_14px_40px_rgba(0,0,0,0.75),inset_0_1px_0_rgba(255,233,168,0.12)]">
         {/* Top Imperial Accent Hairline */}
-        <div className="w-full h-[2px] bg-gradient-to-r from-transparent via-[#d4af37]/75 to-transparent" />
+        <div className="w-full h-[2px] rounded-t-2xl bg-gradient-to-r from-transparent via-[#d4af37]/75 to-transparent" />
 
         {/* ===== Tier 1: Brand + Live Online + Account Controls ===== */}
         <div className="flex items-center justify-between gap-2 px-3 sm:px-5 py-2.5">
@@ -133,7 +175,7 @@ const Navbar: React.FC<NavbarProps> = ({
               type="button"
               onClick={toggleSidebar}
               aria-label="Menú"
-              className="md:hidden shrink-0 w-9 h-9 p-0 rounded-xl bg-[#17120c] border border-[#d4af37]/35 text-[#ffe9a8] flex items-center justify-center"
+              className="md:hidden shrink-0 w-10 h-10 p-0 rounded-xl bg-[#17120c] border border-[#d4af37]/35 text-[#ffe9a8] flex items-center justify-center"
             >
               <FaBars className="w-4 h-4 shrink-0" />
             </button>
@@ -147,15 +189,15 @@ const Navbar: React.FC<NavbarProps> = ({
                   width={44}
                   height={44}
                   decoding="async"
-                  className="relative w-9 h-9 sm:w-11 sm:h-11 shrink-0 object-cover rounded-full border-2 border-[#d4af37]/65 shadow-[0_0_14px_rgba(212,175,55,0.45)] transition-transform duration-300 group-hover:scale-105"
+                  className="relative w-10 h-10 sm:w-11 sm:h-11 shrink-0 object-cover rounded-full border-2 border-[#d4af37]/65 shadow-[0_0_14px_rgba(212,175,55,0.45)] transition-transform duration-300 group-hover:scale-105"
                 />
               </div>
               <div className="hidden sm:flex flex-col justify-center leading-tight whitespace-nowrap">
-                <span className="font-black text-lg md:text-xl tracking-wide gold-text">
+                <span className="font-display font-black text-lg md:text-xl tracking-wider gold-text">
                   Crixus Games
                 </span>
-                <span className="text-[9px] text-[#9b8d6f] uppercase tracking-[0.24em] font-bold">
-                  Premium Casino
+                <span className="text-[10px] text-[#9b8d6f] uppercase tracking-[0.24em] font-bold">
+                  Imperial Social Casino
                 </span>
               </div>
             </Link>
@@ -189,7 +231,7 @@ const Navbar: React.FC<NavbarProps> = ({
               <button
                 type="button"
                 onClick={toggleUserFlow}
-                className="shrink-0 h-9 px-4 sm:px-5 rounded-full font-black uppercase tracking-[0.14em] text-xs text-[#1a1204] bg-gradient-to-r from-[#b8901f] via-[#ffe28a] to-[#b8901f] border border-[#fff2c2]/70 shadow-[0_0_18px_rgba(212,175,55,0.35)] hover:brightness-110 transition-all whitespace-nowrap"
+                className="shrink-0 h-10 px-4 sm:px-5 rounded-full font-black uppercase tracking-[0.14em] text-xs text-[#1a1204] bg-gradient-to-r from-[#b8901f] via-[#ffe28a] to-[#b8901f] border border-[#fff2c2]/70 shadow-[0_0_18px_rgba(212,175,55,0.35)] hover:brightness-110 transition-opacity whitespace-nowrap"
               >
                 {t("nav.signIn")}
               </button>
@@ -197,13 +239,58 @@ const Navbar: React.FC<NavbarProps> = ({
           </div>
         </div>
 
-        {/* ===== Tier 2 (Desktop): Spacious Colosseum Games & Nav Bar ===== */}
-        <div className="hidden md:flex items-center justify-between gap-3 px-4 py-2 border-t border-[#d4af37]/15 bg-[#0e0b08]/80 overflow-x-auto">
+        {/* ===== Tier 2 (Desktop): Clean Zero-Overflow Grouped Colosseum Nav Bar ===== */}
+        <div className="hidden md:flex items-center justify-between gap-2 px-4 py-2 border-t border-[#d4af37]/15 bg-[#0e0b08]/85 rounded-b-2xl">
           <div className="flex items-center gap-1 xl:gap-1.5">
-            {gameLinks.map(renderNavLink)}
+            {featuredGameLinks.map(renderNavLink)}
+
+            {/* Grouped "More Games" Dropdown (keeps bar zero-overflow at 1024px–1366px!) */}
+            <div className="relative" ref={moreRef}>
+              <button
+                type="button"
+                aria-expanded={moreOpen}
+                aria-haspopup="menu"
+                onClick={() => setMoreOpen((o) => !o)}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs xl:text-sm font-bold whitespace-nowrap transition-colors border ${
+                  isMoreActive || moreOpen
+                    ? "bg-gradient-to-b from-[#33260e] to-[#1e1608] border-[#d4af37]/75 text-[#ffe9a8]"
+                    : "bg-transparent border-transparent text-[#c8bba0] hover:text-[#ffe9a8] hover:bg-[#231b10]/70 hover:border-[#d4af37]/25"
+                }`}
+              >
+                <span>{es ? "Más juegos" : "More Games"}</span>
+                <FaChevronDown
+                  className={`text-[10px] transition-transform ${moreOpen ? "rotate-180 text-[#ffd966]" : ""}`}
+                />
+              </button>
+
+              {moreOpen && (
+                <div
+                  role="menu"
+                  className="absolute left-0 top-full mt-2 w-52 rounded-2xl border border-[#d4af37]/45 bg-gradient-to-b from-[#1e170f] to-[#100c08] p-1.5 shadow-[0_20px_50px_rgba(0,0,0,0.92)] z-50 flex flex-col gap-1"
+                >
+                  {moreGameLinks.map((link) => (
+                    <NavLink
+                      key={link.path}
+                      to={link.path}
+                      role="menuitem"
+                      className={({ isActive }) =>
+                        `flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold transition-colors ${
+                          isActive
+                            ? "bg-[#2f230e] text-[#ffe9a8] border border-[#d4af37]/60"
+                            : "text-[#d8ccb2] hover:bg-[#231b10] hover:text-[#ffe9a8]"
+                        }`
+                      }
+                    >
+                      <span className="text-[#d4af37]">{link.icon}</span>
+                      <span>{link.name}</span>
+                    </NavLink>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
 
-          <div className="flex items-center gap-1 xl:gap-1.5 pl-3 border-l border-[#d4af37]/20">
+          <div className="flex items-center gap-1 xl:gap-1.5 pl-3 border-l border-[#d4af37]/20 shrink-0">
             {utilityLinks.map(renderNavLink)}
           </div>
         </div>

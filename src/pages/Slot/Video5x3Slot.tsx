@@ -4,17 +4,15 @@ import { toast } from "react-toastify";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   FaBolt,
-  FaCheck,
   FaCoins,
-  FaCopy,
   FaPlay,
-  FaShieldAlt,
   FaStop,
   FaTrophy,
 } from "react-icons/fa";
 import UserContext from "../../UserContext";
 import Monetary from "../../components/Monetary";
 import ShareWinButton from "../../components/ShareWinButton";
+import ProvablyFairBar from "../../components/ProvablyFairBar";
 import BigWinAlert from "./BigWinAlert";
 import FiveReelColumn, { ReelCellItem } from "./FiveReelColumn";
 import SlotCanvasFX, { SlotCanvasFXHandle } from "./SlotCanvasFX";
@@ -109,7 +107,6 @@ const Video5x3Slot = () => {
   const [introSplash, setIntroSplash] = useState<string | null>(null);
   const [bigWinModal, setBigWinModal] = useState<{ payout: number; bet: number } | null>(null);
   const [lastOutcome, setLastOutcome] = useState<any>(null);
-  const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
   const [autoRemaining, setAutoRemaining] = useState<number>(0);
   const [autoMenuOpen, setAutoMenuOpen] = useState<boolean>(false);
@@ -381,13 +378,6 @@ const Video5x3Slot = () => {
     return () => window.removeEventListener("keydown", onKey);
   }, [bigWinModal, handleSpinOrSlam]);
 
-  const copyVal = (k: string, v: string) => {
-    navigator.clipboard?.writeText(v).then(() => {
-      setCopiedKey(k);
-      setTimeout(() => setCopiedKey(null), 1400);
-    });
-  };
-
   const renderVideoCell = useCallback(
     (cell: ReelCellItem, ctx: { isWin: boolean; isLanded: boolean }) => {
       const spec = SYM_ART[cell.sym] || SYM_ART.ruby;
@@ -426,7 +416,7 @@ const Video5x3Slot = () => {
   const hasAnyWin = !spinning && winLines.length > 0;
 
   return (
-    <div className="relative w-full max-w-[1200px] mx-auto rounded-[1.85rem] border-2 border-[#d4af37]/55 bg-[#0c0907] shadow-[0_28px_75px_rgba(0,0,0,0.95)] overflow-hidden">
+    <div className="relative w-full max-w-[1280px] mx-auto rounded-[1.85rem] border-2 border-[#d4af37]/55 bg-[#0c0907] shadow-[0_28px_75px_rgba(0,0,0,0.95)] overflow-hidden">
       {bigWinModal && (
         <BigWinAlert
           value={bigWinModal.payout}
@@ -485,7 +475,7 @@ const Video5x3Slot = () => {
             className="w-11 h-11 rounded-xl border-2 border-[#ffd966]/75 shadow-[0_0_16px_rgba(212,175,55,0.45)] object-cover shrink-0"
           />
           <div>
-            <h2 className="text-base sm:text-xl font-black uppercase tracking-[0.12em] gold-text leading-tight">
+            <h2 className="font-display text-base sm:text-xl font-black uppercase tracking-[0.08em] gold-text leading-tight">
               {es ? "Águila de Roma · Video 5×3" : "Eagle of Rome · 5×3 Video"}
             </h2>
             <p className="text-[11px] text-[#c8bba0] font-semibold">
@@ -794,7 +784,7 @@ const Video5x3Slot = () => {
                 </div>
               );
             })}
-            <div className="mt-1 p-2.5 rounded-xl bg-amber-950/45 border border-[#d4af37]/35 text-[10px] text-[#ffe9a8] leading-relaxed">
+            <div className="mt-1 p-2.5 rounded-xl bg-amber-950/45 border border-[#d4af37]/35 text-[11px] text-[#ffe9a8] leading-relaxed">
               🦅{" "}
               {es
                 ? "Los Wilds en los carretes 2, 3 y 4 se expanden cubriendo toda la columna. 3+ Águilas activan hasta 12 Giros Gratis ×2."
@@ -803,19 +793,12 @@ const Video5x3Slot = () => {
           </div>
 
           {lastOutcome?.provablyFair && (
-            <div className="rounded-xl border border-[#362a18] bg-[#0e0b08]/95 p-3 flex flex-col gap-1.5 text-[10px]">
-              <div className="flex items-center gap-1.5 text-[#d4af37] font-bold">
-                <FaShieldAlt /> <span>Provably Fair SHA-256</span>
-              </div>
-              <button type="button" onClick={() => copyVal("h", lastOutcome.provablyFair.hash)} className="flex items-center justify-between font-mono text-[#a6906a] hover:text-[#ffe9a8]">
-                <span>Hash: {lastOutcome.provablyFair.hash.slice(0, 14)}…</span>
-                {copiedKey === "h" ? <FaCheck className="text-emerald-400" /> : <FaCopy />}
-              </button>
-              <button type="button" onClick={() => copyVal("s", lastOutcome.provablyFair.serverSeed)} className="flex items-center justify-between font-mono text-[#a6906a] hover:text-[#ffe9a8]">
-                <span>Seed: {lastOutcome.provablyFair.serverSeed.slice(0, 12)}…</span>
-                {copiedKey === "s" ? <FaCheck className="text-emerald-400" /> : <FaCopy />}
-              </button>
-            </div>
+            <ProvablyFairBar
+              hash={lastOutcome.provablyFair.hash}
+              serverSeed={lastOutcome.provablyFair.serverSeed}
+              clientSeed={lastOutcome.provablyFair.clientSeed}
+              compact
+            />
           )}
         </div>
       </div>

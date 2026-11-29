@@ -4,18 +4,16 @@ import { toast } from "react-toastify";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   FaBolt,
-  FaCheck,
   FaCoins,
-  FaCopy,
   FaCrown,
   FaRedo,
-  FaShieldAlt,
   FaTrashAlt,
   FaUndo,
 } from "react-icons/fa";
 import UserContext from "../../UserContext";
 import Monetary from "../../components/Monetary";
 import ShareWinButton from "../../components/ShareWinButton";
+import ProvablyFairBar from "../../components/ProvablyFairBar";
 import { spinRoulette, RouletteBetPayload } from "../../services/games/GamesServices";
 import { translateApiMessage } from "../../services/apiMessageI18n";
 import sound from "../../services/sound";
@@ -85,7 +83,6 @@ const Roulette = () => {
   const [targetNumber, setTargetNumber] = useState<number | null>(null);
   const [settledOutcome, setSettledOutcome] = useState<SpinOutcome | null>(null);
   const [history, setHistory] = useState<HistoryItem[]>([]);
-  const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
   const pendingOutcomeRef = useRef<SpinOutcome | null>(null);
 
@@ -262,13 +259,6 @@ const Roulette = () => {
     }
   }, [userData, toogleUserData]);
 
-  const copyValue = (key: string, val: string) => {
-    navigator.clipboard?.writeText(val).then(() => {
-      setCopiedKey(key);
-      setTimeout(() => setCopiedKey(null), 1500);
-    });
-  };
-
   const renderChipBadge = (amount: number | undefined) => {
     if (!amount) return null;
     return (
@@ -282,7 +272,7 @@ const Roulette = () => {
 
   return (
     <div className="w-full flex flex-col items-center justify-center px-2 sm:px-4 pb-12 -mt-2">
-      <div className="relative w-full max-w-[1380px] rounded-[1.75rem] border-2 border-[#d4af37]/45 bg-[#0c0907] shadow-[0_24px_65px_rgba(0,0,0,0.92)] overflow-hidden">
+      <div className="relative w-full max-w-[1280px] rounded-[1.75rem] border-2 border-[#d4af37]/45 bg-[#0c0907] shadow-[0_24px_65px_rgba(0,0,0,0.92)] overflow-hidden">
         {/* Atmospheric Roman Salon Backdrop */}
         <img
           src={ROULETTE_BG}
@@ -307,7 +297,7 @@ const Roulette = () => {
               <FaCrown className="text-lg" />
             </div>
             <div>
-              <h1 className="text-lg sm:text-2xl font-black uppercase tracking-[0.12em] gold-text leading-tight">
+              <h1 className="font-display text-lg sm:text-2xl font-black uppercase tracking-[0.08em] gold-text leading-tight">
                 {es ? "Ruleta Europea Imperial" : "Imperial European Roulette"}
               </h1>
               <p className="text-[11px] sm:text-xs text-[#b9a77a] font-semibold">
@@ -320,7 +310,7 @@ const Roulette = () => {
             <button
               type="button"
               onClick={() => setTurbo((v) => !v)}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-black uppercase tracking-wider transition-all ${
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-black uppercase tracking-wider transition-colors focus-visible:ring-2 focus-visible:ring-[#ffd966] ${
                 turbo
                   ? "bg-[#d4af37]/20 border-[#ffd966] text-[#ffe9a8]"
                   : "bg-[#17120c] border-[#d4af37]/30 text-[#b9a77a]"
@@ -335,11 +325,11 @@ const Roulette = () => {
         {/* History Ribbon */}
         <div className="relative z-10 flex items-center justify-between gap-3 px-4 sm:px-6 py-2.5 border-b border-[#d4af37]/15 bg-[#0e0b08]/90 overflow-x-auto">
           <div className="flex items-center gap-1.5 shrink-0">
-            <span className="text-[10px] uppercase tracking-wider font-bold text-[#9b8d6f] mr-1">
+            <span className="text-[11px] uppercase tracking-wider font-bold text-[#a6906a] mr-1">
               {es ? "Últimos:" : "Recent:"}
             </span>
             {history.length === 0 ? (
-              <span className="text-xs text-[#7b6e56] italic">
+              <span className="text-xs text-[#9b8d6f] italic">
                 {es ? "Girá la rueda para comenzar" : "Spin the wheel to start"}
               </span>
             ) : (
@@ -716,30 +706,11 @@ const Roulette = () => {
 
             {/* Provably Fair Verification Bar */}
             {settledOutcome?.provablyFair && (
-              <div className="rounded-xl border border-[#362a18] bg-[#0e0b08]/95 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px]">
-                <div className="flex items-center gap-1.5 text-[#d4af37] font-bold">
-                  <FaShieldAlt />
-                  <span>Provably Fair SHA-256</span>
-                </div>
-                <div className="flex items-center gap-2 font-mono text-[#a6906a]">
-                  <button
-                    type="button"
-                    onClick={() => copyValue("hash", settledOutcome.provablyFair.hash)}
-                    className="inline-flex items-center gap-1 hover:text-[#ffe9a8]"
-                  >
-                    <span>Hash: {settledOutcome.provablyFair.hash.slice(0, 12)}…</span>
-                    {copiedKey === "hash" ? <FaCheck className="text-emerald-400" /> : <FaCopy />}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => copyValue("seed", settledOutcome.provablyFair.serverSeed)}
-                    className="inline-flex items-center gap-1 hover:text-[#ffe9a8]"
-                  >
-                    <span>Seed: {settledOutcome.provablyFair.serverSeed.slice(0, 10)}…</span>
-                    {copiedKey === "seed" ? <FaCheck className="text-emerald-400" /> : <FaCopy />}
-                  </button>
-                </div>
-              </div>
+              <ProvablyFairBar
+                hash={settledOutcome.provablyFair.hash}
+                serverSeed={settledOutcome.provablyFair.serverSeed}
+                clientSeed={settledOutcome.provablyFair.clientSeed}
+              />
             )}
           </div>
         </div>

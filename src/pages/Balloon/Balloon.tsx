@@ -515,7 +515,7 @@ const Balloon = () => {
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <h1 className="text-2xl sm:text-3xl font-black uppercase tracking-wide gold-text">
+              <h1 className="font-display text-2xl sm:text-3xl font-black uppercase tracking-wide gold-text">
                 {es ? "Globo Imperial" : "Imperial Balloon"}
               </h1>
               <span className="px-2 py-0.5 rounded-md bg-gradient-to-r from-[#b8901f] to-[#ffd966] text-[#1a1204] text-[10px] font-black uppercase tracking-widest">

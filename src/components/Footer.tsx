@@ -91,10 +91,10 @@ function Footer() {
                 />
               </div>
               <div className="flex flex-col leading-tight">
-                <span className="text-xl font-black uppercase tracking-[0.14em] gold-text">
+                <span className="font-display text-xl font-black uppercase tracking-[0.12em] gold-text">
                   Crixus Games
                 </span>
-                <span className="text-[10px] uppercase tracking-[0.24em] text-[#9b8d6f] font-bold">
+                <span className="text-[11px] uppercase tracking-[0.2em] text-[#b9a77a] font-bold">
                   {es ? "El Coliseo del Casino Social" : "Imperial Social Casino"}
                 </span>
               </div>
@@ -143,7 +143,7 @@ function Footer() {
         </div>
 
         {/* Bottom Copyright Bar */}
-        <div className="mt-9 pt-5 border-t border-[#d4af37]/15 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-[#7d725c]">
+        <div className="mt-9 pt-5 border-t border-[#d4af37]/15 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-[#9b8d6f]">
           <span>Crixus Games © {new Date().getFullYear()}</span>
           <span className="text-center sm:text-right">
             {es

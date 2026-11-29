@@ -176,7 +176,7 @@ const BigWinAlert: React.FC<BigWinAlertProps> = ({
             initial={{ scale: 0.85, opacity: 0.7 }}
             animate={{ scale: 1, opacity: 1 }}
             transition={{ type: "spring", stiffness: 280, damping: 16 }}
-            className="text-3xl sm:text-4xl md:text-5xl font-black uppercase tracking-[0.14em] gold-text"
+            className="font-display text-3xl sm:text-4xl md:text-5xl font-black uppercase tracking-[0.1em] gold-text"
           >
             {tier.label}
           </motion.h2>

@@ -543,7 +543,7 @@ const Game: React.FC<SlotMachineProps> = ({
               }
               transition={{ duration: 0.62, times: [0, 0.38, 0.78, 1], ease: "easeInOut" }}
               style={{ transformOrigin: "6px 82px" }}
-              className="absolute left-3 bottom-6 w-8 h-24 flex flex-col items-center cursor-pointer disabled:cursor-not-allowed group focus:outline-none"
+              className="absolute left-3 bottom-6 w-8 h-24 flex flex-col items-center cursor-pointer disabled:cursor-not-allowed group focus:outline-none focus-visible:ring-2 focus-visible:ring-[#ffd966] rounded-xl"
             >
               {/* Crimson imperial pommel orb */}
               <span

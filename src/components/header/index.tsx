@@ -93,7 +93,7 @@ const Header: React.FC<HeaderProps> = ({
 
       {/* Modals / Popovers anchored cleanly */}
       <div className="flex items-center justify-center w-full">
-        <div className="flex items-center justify-center relative w-full max-w-[1600px]">
+        <div className="flex items-center justify-center relative w-full max-w-[1440px]">
           {openUserFlow && <UserFlow />}
           {isLogged && openNotifications && (
             <Notifications
@@ -107,12 +107,12 @@ const Header: React.FC<HeaderProps> = ({
       {/* Live Case Drops Ticker */}
       {recentCaseOpenings.length > 0 && (
         <div className="flex flex-col gap-1 pt-2 items-center justify-center w-full">
-          <div className="flex flex-col max-w-[1600px] w-full">
+          <div className="flex flex-col max-w-[1440px] w-full">
             <span className="text-[#9c8f73] text-[10px] font-bold uppercase tracking-[0.2em] mb-1">
               {t("nav.liveDrop")}
             </span>
             <div className="flex h-28 bg-[#0e0c0a] rounded-xl border border-[#d4af37]/20 overflow-hidden">
-              <div className="flex overflow-hidden justify-start transition-all">
+              <div className="flex overflow-hidden justify-start">
                 {ItemsQueue.map((opening, index) => (
                   <CaseOpenedNotification
                     key={index}
@@ -129,11 +129,11 @@ const Header: React.FC<HeaderProps> = ({
 
       {/* Back Button on inner pages */}
       {!isHome && (
-        <div className="w-full max-w-[1600px] pt-2.5 pb-1 px-1">
+        <div className="w-full max-w-[1440px] pt-2.5 pb-1 px-1">
           <button
             type="button"
             onClick={() => navigate(-1)}
-            className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#17120c]/80 hover:bg-[#241c12] border border-[#d4af37]/25 hover:border-[#d4af37]/60 text-xs font-bold uppercase tracking-wider text-[#b9a77a] hover:text-[#ffe9a8] transition-all"
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 min-h-[36px] rounded-full bg-[#17120c]/85 hover:bg-[#241c12] border border-[#d4af37]/25 hover:border-[#d4af37]/60 text-xs font-bold uppercase tracking-wider text-[#b9a77a] hover:text-[#ffe9a8] transition-colors focus-visible:ring-2 focus-visible:ring-[#ffd966]"
           >
             <BiArrowBack className="text-sm text-[#d4af37]" />
             <span>{t("nav.back")}</span>

@@ -46,7 +46,7 @@ const Upgrade: React.FC = () => {
                                 </div>
                             </div>
                             <div className="flex flex-col leading-tight">
-                                <h1 className="text-sm sm:text-base font-black uppercase tracking-[0.2em] gold-text">
+                                <h1 className="font-display text-sm sm:text-base font-black uppercase tracking-[0.16em] gold-text">
                                     {es ? "Forja del Coliseo" : "Colosseum Forge"}
                                 </h1>
                                 <span className="text-[10px] uppercase tracking-[0.2em] text-[#9b8d6f] font-semibold">

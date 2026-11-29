@@ -14,6 +14,7 @@ import {disableReactDevTools} from '@fvilers/disable-react-devtools';
 import sound from "./services/sound";
 import LevelUpCelebration from "./components/LevelUpCelebration";
 import CoinRain from "./components/CoinRain";
+import MobileBottomNav from "./components/header/MobileBottomNav";
 import { captureReferralFromUrl } from "./utils/referral";
 import { logout as logoutApi, me, migrateLegacySession } from "./services/auth/auth";
 import { clearTokens, consumeLegacyAccessToken } from "./services/auth/authUtils";
@@ -261,7 +262,7 @@ function App() {
   }, [recentCaseOpenings]);
 
   return (
-    <div className="flex flex-col min-h-screen w-full max-w-full overflow-x-clip items-start justify-start bg-[#0e0e12] text-white relative isolate">
+    <div className="flex flex-col min-h-screen w-full max-w-full overflow-x-clip items-start justify-start bg-[#0b0907] text-[#f5ead4] relative isolate">
       <UserContext.Provider
         value={{
           isLogged,
@@ -300,9 +301,10 @@ function App() {
                 <div className="flex w-full">
                   <AppRoutes />
                 </div>
-                <div className="w-full pt-12">
+                <div className="w-full pt-12 pb-16 md:pb-0">
                   <Footer />
                 </div>
+                <MobileBottomNav />
               </SkeletonTheme>
             </Router>
           </GoogleOAuthProvider>

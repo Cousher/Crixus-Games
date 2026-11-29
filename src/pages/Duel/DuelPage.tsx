@@ -383,7 +383,7 @@ const DuelPage: React.FC = () => {
                 </div>
               </div>
               <div className="flex flex-col leading-tight">
-                <h1 className="text-sm sm:text-base font-black uppercase tracking-[0.18em] gold-text">
+                <h1 className="font-display text-sm sm:text-base font-black uppercase tracking-[0.14em] gold-text">
                   {es ? "Duelo 1v1 en la Arena" : "1v1 Arena Duel"}
                 </h1>
                 <span className="text-[10px] uppercase tracking-[0.18em] text-[#a59574] font-semibold">
@@ -912,7 +912,7 @@ const DuelPage: React.FC = () => {
                           onChange={(e) => setJoinCodeInput(e.target.value.toUpperCase())}
                           maxLength={10}
                           placeholder={es ? "¿Tenés código? Ej: A7K9P2" : "Have a code? e.g. A7K9P2"}
-                          className="w-full bg-transparent text-xs font-mono font-bold text-[#ffe9a8] placeholder-[#6f6450] outline-none uppercase"
+                          className="w-full bg-transparent text-xs font-mono font-bold text-[#ffe9a8] placeholder-[#8e8068] outline-none focus-visible:ring-2 focus-visible:ring-[#ffd966] rounded uppercase"
                         />
                       </div>
                       <button
@@ -950,7 +950,7 @@ const DuelPage: React.FC = () => {
                           const v = Math.floor(Number(e.target.value));
                           setBet(!Number.isFinite(v) || v < 0 ? 0 : Math.min(MAX_BET, v));
                         }}
-                        className="w-full bg-transparent py-3 px-2.5 text-white font-mono font-black text-lg outline-none"
+                        className="w-full bg-transparent py-3 px-2.5 text-white font-mono font-black text-lg outline-none focus-visible:ring-2 focus-visible:ring-[#ffd966] rounded-lg"
                       />
                     </div>
 

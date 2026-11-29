@@ -68,7 +68,7 @@ const RightContent: React.FC<RightContentProps> = ({
                 type="button"
                 onClick={() => setOpenNotifications(!openNotifications)}
                 aria-label="Notificaciones"
-                className={`relative shrink-0 w-9 h-9 p-0 rounded-full border flex items-center justify-center transition-all ${
+                className={`relative shrink-0 w-10 h-10 p-0 rounded-full border flex items-center justify-center transition-colors ${
                     openNotifications
                         ? "bg-[#2e220a] border-[#ffd966] text-[#ffe9a8]"
                         : "bg-[#17120c] border-[#d4af37]/40 text-[#ffe9a8] hover:border-[#ffd966] hover:bg-[#231a0f]"
@@ -102,7 +102,7 @@ const RightContent: React.FC<RightContentProps> = ({
                 onClick={Logout}
                 aria-label="Cerrar sesión"
                 title="Cerrar sesión"
-                className="hidden sm:flex shrink-0 w-9 h-9 p-0 rounded-full bg-[#17120c] border border-[#d4af37]/30 text-[#d8ccb2] hover:border-red-500/60 hover:text-red-400 hover:bg-red-950/30 items-center justify-center transition-all"
+                className="hidden sm:flex shrink-0 w-10 h-10 p-0 rounded-full bg-[#17120c] border border-[#d4af37]/30 text-[#d8ccb2] hover:border-red-500/60 hover:text-red-400 hover:bg-red-950/30 items-center justify-center transition-colors"
             >
                 <IoMdExit className="w-[18px] h-[18px] shrink-0" />
             </button>

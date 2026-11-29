@@ -34,7 +34,7 @@ const FixItem: React.FC<IfixedItem> = ({ fixedItem, isSameUser, setRefresh }) =>
         return (
             <div className="flex flex-col items-center justify-center gap-2">
                 <textarea
-                    className="w-36 h-16 rounded-xl bg-[#110d09] border border-[#d4af37]/60 p-2 text-xs text-[#efe6cf] resize-none outline-none"
+                    className="w-36 h-16 rounded-xl bg-[#110d09] border border-[#d4af37]/60 focus:border-[#ffd966] focus-visible:ring-2 focus-visible:ring-[#ffd966]/75 p-2 text-xs text-[#efe6cf] resize-none outline-none"
                     maxLength={50}
                     value={description}
                     onChange={(e) => {

@@ -819,7 +819,7 @@ const BigBassCrash = () => {
             </div>
             <div className="flex flex-col leading-tight">
               <div className="flex items-center gap-2">
-                <h1 className="text-sm sm:text-base font-black uppercase tracking-[0.18em] gold-text">
+                <h1 className="font-display text-sm sm:text-base font-black uppercase tracking-[0.14em] gold-text">
                   {es ? "Caza Imperial" : "Imperial Hunt"}
                 </h1>
                 <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-[10px] font-black uppercase tracking-widest text-emerald-300">
@@ -906,7 +906,7 @@ const BigBassCrash = () => {
                     const v = Math.floor(Number(e.target.value));
                     setBet(!Number.isFinite(v) || v < 0 ? 0 : Math.min(MAX_BET, v));
                   }}
-                  className="w-full bg-transparent py-2.5 px-2.5 text-white font-mono font-black text-lg outline-none disabled:opacity-55"
+                  className="w-full bg-transparent py-2.5 px-2.5 text-white font-mono font-black text-lg outline-none focus-visible:ring-2 focus-visible:ring-[#ffd966] rounded-lg disabled:opacity-55"
                 />
               </div>
 

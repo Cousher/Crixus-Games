@@ -1,6 +1,5 @@
 import { useState, useEffect, useContext } from "react";
 import { Link, useParams } from "react-router-dom";
-import { FaArrowLeft } from "react-icons/fa";
 import { getCase } from "../../services/cases/CaseServices";
 import Title from "../../components/Title";
 import Item from "../../components/Item";
@@ -103,25 +102,15 @@ const CasePage = () => {
   return (
     <div className="flex flex-col items-center w-full px-3 sm:px-4 pb-10">
       <div className="flex flex-col items-center overflow-hidden w-full max-w-[1440px]">
-        {/* Top Back Link + Imperial Case Title */}
-        <div className="w-full flex items-center justify-between pt-3 pb-5 gap-3">
-          <Link
-            to="/"
-            className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#17120c] border border-[#d4af37]/35 hover:border-[#ffd966] text-xs font-bold text-[#ffe9a8] transition-colors"
-          >
-            <FaArrowLeft className="text-[10px]" />
-            <span>{t("nav.back")}</span>
-          </Link>
-
-          <h1 className="text-xl sm:text-3xl font-black uppercase tracking-[0.14em] gold-text text-center truncate">
+        {/* Imperial Case Title (global Back button already rendered cleanly by Header) */}
+        <div className="w-full flex items-center justify-center pt-2 pb-5">
+          <h1 className="font-display text-xl sm:text-3xl font-black uppercase tracking-[0.14em] gold-text text-center truncate">
             {loading ? (
               <Skeleton width={200} height={30} baseColor="#16120d" highlightColor="#241d15" />
             ) : (
               data?.title || (es ? "Caja no encontrada" : "Case not found")
             )}
           </h1>
-
-          <div className="w-[82px] hidden sm:block" />
         </div>
 
         {!loading && !data ? (

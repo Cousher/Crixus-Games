@@ -3,20 +3,18 @@ import { useTranslation } from "react-i18next";
 import { toast } from "react-toastify";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-  FaCheck,
   FaCoins,
-  FaCopy,
   FaCrown,
   FaDoorOpen,
   FaPlus,
   FaRobot,
-  FaShieldAlt,
   FaTrophy,
   FaUsers,
 } from "react-icons/fa";
 import UserContext from "../../UserContext";
 import Monetary from "../../components/Monetary";
 import ShareWinButton from "../../components/ShareWinButton";
+import ProvablyFairBar from "../../components/ProvablyFairBar";
 import SocketConnection from "../../services/socket";
 import sound from "../../services/sound";
 import { coinRainEmitter } from "../../components/CoinRain";
@@ -137,7 +135,6 @@ const PokerHoldem = () => {
   const [raiseAmount, setRaiseAmount] = useState<number>(20);
   const [busy, setBusy] = useState<boolean>(false);
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
-  const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
   const prevBoardLenRef = useRef<number>(0);
   const prevHandNumRef = useRef<number>(0);
@@ -376,13 +373,6 @@ const PokerHoldem = () => {
       ? holeData.cards
       : mySeat?.shownCards || [];
 
-  const copyVal = (k: string, v: string) => {
-    navigator.clipboard?.writeText(v).then(() => {
-      setCopiedKey(k);
-      setTimeout(() => setCopiedKey(null), 1400);
-    });
-  };
-
   const renderSeatCard = (seatIndex: number, seat: SeatView | null, isHeroSlot = false) => {
     if (!seat) {
       return (
@@ -417,7 +407,7 @@ const PokerHoldem = () => {
 
     return (
       <div
-        className={`relative rounded-2xl border-2 px-2.5 py-2 sm:px-3 sm:py-2.5 transition-all ${
+        className={`relative rounded-2xl border-2 px-2.5 py-2 sm:px-3 sm:py-2.5 transition-colors ${
           isWinner
             ? "bg-gradient-to-b from-[#2f2309]/95 to-[#161005]/95 border-[#ffd966] shadow-[0_0_24px_rgba(255,217,102,0.55)]"
             : isActiveTurn
@@ -458,7 +448,7 @@ const PokerHoldem = () => {
               <div className="flex items-center gap-1">
                 <span className="font-black text-xs text-[#fff4d6] truncate">{seat.username}</span>
                 {seat.isBot && (
-                  <span className="px-1 py-[1px] rounded bg-amber-950 border border-[#d4af37]/40 text-[8px] font-black text-[#ffd966] uppercase">
+                  <span className="px-1.5 py-[1px] rounded bg-amber-950 border border-[#d4af37]/40 text-[9px] font-black text-[#ffd966] uppercase">
                     BOT
                   </span>
                 )}
@@ -493,10 +483,10 @@ const PokerHoldem = () => {
 
         {/* Bottom Status Strip: Action, Street Bet, or Hand Rank */}
         {(badge || seat.roundBet > 0 || seat.handLabelEs || (isMe && holeData?.currentHandEs)) && (
-          <div className="mt-1.5 pt-1.5 border-t border-white/10 flex items-center justify-between gap-2 text-[10px]">
+          <div className="mt-1.5 pt-1.5 border-t border-white/10 flex items-center justify-between gap-2 text-[11px]">
             <div className="flex items-center gap-1.5 flex-wrap">
               {badge && (
-                <span className={`px-1.5 py-0.5 rounded border font-black uppercase tracking-wider text-[9px] ${badge.cls}`}>
+                <span className={`px-1.5 py-0.5 rounded border font-black uppercase tracking-wider text-[10px] ${badge.cls}`}>
                   {es ? badge.es : badge.en}
                 </span>
               )}
@@ -521,7 +511,7 @@ const PokerHoldem = () => {
 
   return (
     <div className="w-full flex flex-col items-center justify-center px-2 sm:px-4 pb-12 -mt-2">
-      <div className="relative w-full max-w-[1380px] rounded-[1.75rem] border-2 border-[#d4af37]/45 bg-[#0a0908] shadow-[0_24px_65px_rgba(0,0,0,0.92)] overflow-hidden">
+      <div className="relative w-full max-w-[1280px] rounded-[1.75rem] border-2 border-[#d4af37]/45 bg-[#0a0908] shadow-[0_24px_65px_rgba(0,0,0,0.92)] overflow-hidden">
         {/* VIP Roman Poker Salon Backdrop */}
         <img
           src={POKER_BG}
@@ -547,7 +537,7 @@ const PokerHoldem = () => {
                 <FaCrown className="text-lg" />
               </div>
               <div>
-                <h1 className="text-lg sm:text-2xl font-black uppercase tracking-[0.12em] gold-text leading-tight">
+                <h1 className="font-display text-lg sm:text-2xl font-black uppercase tracking-[0.08em] gold-text leading-tight">
                   {es ? "Poker Texas Hold'em Imperial" : "Imperial Texas Hold'em Poker"}
                 </h1>
                 <p className="text-[11px] sm:text-xs text-[#b9a77a] font-semibold">
@@ -906,32 +896,13 @@ const PokerHoldem = () => {
               ))}
             </div>
 
-            <div className="rounded-xl border border-[#2e2418] bg-[#0e0b08]/95 px-3.5 py-2.5 flex flex-col justify-center gap-1.5 font-mono text-[#a6906a]">
-              <div className="flex items-center gap-1.5 text-[#d4af37] font-sans font-bold">
-                <FaShieldAlt />
-                <span>Provably Fair Deck SHA-256</span>
-              </div>
-              {table?.handHash && (
-                <button
-                  type="button"
-                  onClick={() => copyVal("hash", table.handHash!)}
-                  className="flex items-center justify-between hover:text-[#ffe9a8]"
-                >
-                  <span>Hash: {table.handHash.slice(0, 18)}…</span>
-                  {copiedKey === "hash" ? <FaCheck className="text-emerald-400" /> : <FaCopy />}
-                </button>
-              )}
-              {table?.lastReveal?.serverSeed && (
-                <button
-                  type="button"
-                  onClick={() => copyVal("seed", table.lastReveal!.serverSeed)}
-                  className="flex items-center justify-between text-emerald-300/90 hover:text-emerald-200"
-                >
-                  <span>Seed #{table.lastReveal.handNumber}: {table.lastReveal.serverSeed.slice(0, 14)}…</span>
-                  {copiedKey === "seed" ? <FaCheck /> : <FaCopy />}
-                </button>
-              )}
-            </div>
+            <ProvablyFairBar
+              title="Provably Fair Deck SHA-256"
+              hash={table?.lastReveal?.hash || table?.handHash}
+              serverSeed={table?.lastReveal?.serverSeed}
+              seedLabel={table?.lastReveal ? `Seed #${table.lastReveal.handNumber}` : "Seed"}
+              compact
+            />
           </div>
         </div>
       </div>

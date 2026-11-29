@@ -2,7 +2,6 @@ import { useContext, useState } from "react";
 import { useTranslation } from "react-i18next";
 import Login from "./Login";
 import SignUp from "./SignUp";
-import "./UserFlow.css";
 import UserContext from "../../../UserContext";
 import Modal from "../../Modal";
 import { getStoredReferral } from "../../../utils/referral";

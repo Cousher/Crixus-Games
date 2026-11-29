@@ -4,18 +4,16 @@ import { toast } from "react-toastify";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   FaBolt,
-  FaCheck,
   FaCoins,
-  FaCopy,
   FaFire,
   FaPlay,
-  FaShieldAlt,
   FaStop,
   FaTrophy,
 } from "react-icons/fa";
 import UserContext from "../../UserContext";
 import Monetary from "../../components/Monetary";
 import ShareWinButton from "../../components/ShareWinButton";
+import ProvablyFairBar from "../../components/ProvablyFairBar";
 import BigWinAlert from "./BigWinAlert";
 import FiveReelColumn, { ReelCellItem } from "./FiveReelColumn";
 import SlotCanvasFX, { SlotCanvasFXHandle } from "./SlotCanvasFX";
@@ -92,7 +90,6 @@ const HoldWinSlot = () => {
   const [runningWin, setRunningWin] = useState<number>(0);
   const [bigWinModal, setBigWinModal] = useState<{ payout: number; bet: number } | null>(null);
   const [lastOutcome, setLastOutcome] = useState<any>(null);
-  const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
   const [autoRemaining, setAutoRemaining] = useState<number>(0);
   const [autoMenuOpen, setAutoMenuOpen] = useState<boolean>(false);
@@ -393,18 +390,11 @@ const HoldWinSlot = () => {
     return () => window.removeEventListener("keydown", onKey);
   }, [bigWinModal, handleSpinOrSlam]);
 
-  const copyVal = (k: string, v: string) => {
-    navigator.clipboard?.writeText(v).then(() => {
-      setCopiedKey(k);
-      setTimeout(() => setCopiedKey(null), 1400);
-    });
-  };
-
   const lockedCount = lockedBoard.filter(Boolean).length;
   const hasAnyWin = !spinning && !inBonus && winLines.length > 0;
 
   return (
-    <div className="relative w-full max-w-[1200px] mx-auto rounded-[1.85rem] border-2 border-[#d4af37]/60 bg-[#0d0a06] shadow-[0_28px_75px_rgba(0,0,0,0.95)] overflow-hidden">
+    <div className="relative w-full max-w-[1280px] mx-auto rounded-[1.85rem] border-2 border-[#d4af37]/60 bg-[#0d0a06] shadow-[0_28px_75px_rgba(0,0,0,0.95)] overflow-hidden">
       {bigWinModal && (
         <BigWinAlert
           value={bigWinModal.payout}
@@ -463,7 +453,7 @@ const HoldWinSlot = () => {
               className="w-11 h-11 rounded-xl border-2 border-[#ffd966]/75 shadow-[0_0_16px_rgba(212,175,55,0.5)] object-cover shrink-0"
             />
             <div>
-              <h2 className="text-base sm:text-xl font-black uppercase tracking-[0.12em] gold-text leading-tight">
+              <h2 className="font-display text-base sm:text-xl font-black uppercase tracking-[0.08em] gold-text leading-tight">
                 {es ? "Oro del Imperio · Hold & Win" : "Empire Gold · Hold & Win"}
               </h2>
               <p className="text-[11px] text-[#c8bba0] font-semibold">
@@ -502,7 +492,7 @@ const HoldWinSlot = () => {
         {/* 3 Metallic Jackpot Pillars */}
         <div className="grid grid-cols-3 gap-2 sm:gap-3">
           <div className="relative overflow-hidden rounded-xl border border-emerald-400/55 bg-gradient-to-b from-emerald-950/95 to-[#08150f] px-3 py-2 text-center shadow-[inset_0_1px_0_rgba(167,243,208,0.2)]">
-            <p className="text-[9px] sm:text-[10px] font-black uppercase tracking-[0.22em] text-emerald-300">
+            <p className="text-[10px] sm:text-[11px] font-black uppercase tracking-[0.2em] text-emerald-300">
               MINI · 30×
             </p>
             <p className="font-mono font-black text-sm sm:text-xl text-white">
@@ -510,7 +500,7 @@ const HoldWinSlot = () => {
             </p>
           </div>
           <div className="relative overflow-hidden rounded-xl border border-red-400/65 bg-gradient-to-b from-red-950/95 to-[#180708] px-3 py-2 text-center shadow-[inset_0_1px_0_rgba(254,202,202,0.2)]">
-            <p className="text-[9px] sm:text-[10px] font-black uppercase tracking-[0.22em] text-red-300">
+            <p className="text-[10px] sm:text-[11px] font-black uppercase tracking-[0.2em] text-red-300">
               MAJOR · 100×
             </p>
             <p className="font-mono font-black text-sm sm:text-xl text-white">
@@ -528,7 +518,7 @@ const HoldWinSlot = () => {
                 background: "linear-gradient(90deg, transparent, rgba(255,248,200,0.28), transparent)",
               }}
             />
-            <p className="relative text-[9px] sm:text-[10px] font-black uppercase tracking-[0.22em] text-[#ffe9a8]">
+            <p className="relative text-[10px] sm:text-[11px] font-black uppercase tracking-[0.2em] text-[#ffe9a8]">
               👑 GRAND · 500×
             </p>
             <p className="relative font-mono font-black text-sm sm:text-xl text-[#fff5c2]">
@@ -829,7 +819,7 @@ const HoldWinSlot = () => {
                 </div>
               );
             })}
-            <div className="mt-1 p-2.5 rounded-xl bg-amber-950/50 border border-[#d4af37]/40 text-[10px] text-[#ffe9a8] leading-relaxed">
+            <div className="mt-1 p-2.5 rounded-xl bg-amber-950/50 border border-[#d4af37]/40 text-[11px] text-[#ffe9a8] leading-relaxed">
               🏆{" "}
               {es
                 ? "5+ Monedas de Oro activan Hold & Win. Cada moneda nueva reinicia a 3 Respins. ¡Llená las 15 celdas para el GRAND 500×!"
@@ -838,19 +828,12 @@ const HoldWinSlot = () => {
           </div>
 
           {lastOutcome?.provablyFair && (
-            <div className="rounded-xl border border-[#362a18] bg-[#0e0b08]/95 p-3 flex flex-col gap-1.5 text-[10px]">
-              <div className="flex items-center gap-1.5 text-[#d4af37] font-bold">
-                <FaShieldAlt /> <span>Provably Fair SHA-256</span>
-              </div>
-              <button type="button" onClick={() => copyVal("h", lastOutcome.provablyFair.hash)} className="flex items-center justify-between font-mono text-[#a6906a] hover:text-[#ffe9a8]">
-                <span>Hash: {lastOutcome.provablyFair.hash.slice(0, 14)}…</span>
-                {copiedKey === "h" ? <FaCheck className="text-emerald-400" /> : <FaCopy />}
-              </button>
-              <button type="button" onClick={() => copyVal("s", lastOutcome.provablyFair.serverSeed)} className="flex items-center justify-between font-mono text-[#a6906a] hover:text-[#ffe9a8]">
-                <span>Seed: {lastOutcome.provablyFair.serverSeed.slice(0, 12)}…</span>
-                {copiedKey === "s" ? <FaCheck className="text-emerald-400" /> : <FaCopy />}
-              </button>
-            </div>
+            <ProvablyFairBar
+              hash={lastOutcome.provablyFair.hash}
+              serverSeed={lastOutcome.provablyFair.serverSeed}
+              clientSeed={lastOutcome.provablyFair.clientSeed}
+              compact
+            />
           )}
         </div>
       </div>

@@ -290,7 +290,7 @@ const UserInfo: React.FC<UserProps> = ({
                   placeholder={es ? "Ej: mi.alias.mp" : "e.g. my.transfer.alias"}
                   className={`w-full h-11 px-3.5 ${
                     savedAlias ? "pr-10" : ""
-                  } rounded-xl bg-[#0c0906] border text-sm font-mono text-[#f5ead4] placeholder-[#6c604d] outline-none transition-colors ${
+                  } rounded-xl bg-[#0c0906] border text-sm font-mono text-[#f5ead4] placeholder-[#8e8068] outline-none focus-visible:ring-2 focus-visible:ring-[#ffd966]/75 transition-colors ${
                     !aliasFormatValid
                       ? "border-red-500/70 focus:border-red-400"
                       : "border-[#3a2f1d] focus:border-[#d4af37]"

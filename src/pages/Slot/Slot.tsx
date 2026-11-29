@@ -429,7 +429,7 @@ const Slots = () => {
       <audio ref={audioRef} src={bigwin} />
 
       {/* Full AAA Imperial Treasury Vault Container */}
-      <div className="w-full max-w-[1180px] flex flex-col rounded-[1.75rem] overflow-hidden border-2 border-[#d4af37]/50 bg-[#0d0a07] shadow-[0_32px_80px_-14px_rgba(0,0,0,0.96),inset_0_1px_0_rgba(255,233,168,0.14)] relative">
+      <div className="w-full max-w-[1280px] flex flex-col rounded-[1.75rem] overflow-hidden border-2 border-[#d4af37]/50 bg-[#0d0a07] shadow-[0_32px_80px_-14px_rgba(0,0,0,0.96),inset_0_1px_0_rgba(255,233,168,0.14)] relative">
         {/* Top Imperial Gold Accent Hairline */}
         <div className="w-full h-[2px] bg-gradient-to-r from-transparent via-[#ffe9a8]/90 to-transparent" />
 
@@ -443,7 +443,7 @@ const Slots = () => {
             </div>
             <div className="flex flex-col leading-tight min-w-0">
               <div className="flex items-center gap-2">
-                <h1 className="text-sm sm:text-base font-black uppercase tracking-[0.18em] gold-text truncate">
+                <h1 className="font-display text-sm sm:text-base font-black uppercase tracking-[0.14em] gold-text truncate">
                   {es ? "Fortuna del Coliseo" : "Colosseum Slots"}
                 </h1>
                 <span className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#2a1d08] border border-[#d4af37]/55 text-[10px] font-black font-mono text-[#ffe9a8]">
@@ -910,7 +910,7 @@ const Slots = () => {
                           value={betInput}
                           onChange={(e) => handleBetInputChange(e.target.value)}
                           onBlur={handleBetInputBlur}
-                          className="w-full bg-transparent text-white font-mono tabular-nums font-bold text-xs sm:text-sm outline-none"
+                          className="w-full bg-transparent text-white font-mono tabular-nums font-bold text-xs sm:text-sm outline-none focus-visible:ring-2 focus-visible:ring-[#ffd966] rounded-md"
                         />
                       </div>
                     </div>

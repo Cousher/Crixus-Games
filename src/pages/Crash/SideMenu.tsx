@@ -139,7 +139,7 @@ const SideMenu: React.FC<SideMenuProps> = React.memo(
                                 const value = Math.floor(Number(e.target.value));
                                 setBet(!Number.isFinite(value) || value <= 0 ? 0 : Math.min(MAX_BET, value));
                             }}
-                            className="w-full bg-transparent py-3 px-2.5 text-white font-mono tabular-nums font-black text-lg outline-none disabled:opacity-55"
+                            className="w-full bg-transparent py-3 px-2.5 text-white font-mono tabular-nums font-black text-lg outline-none focus-visible:ring-2 focus-visible:ring-[#ffd966] rounded-lg disabled:opacity-55"
                             placeholder="10"
                         />
                     </div>
@@ -156,7 +156,7 @@ const SideMenu: React.FC<SideMenuProps> = React.memo(
                                     sound.play("chip");
                                     setBet(Math.max(MIN_BET, Math.min(MAX_BET, Math.floor(q.apply(cleanBet)))));
                                 }}
-                                className={`py-1.5 rounded-lg text-xs font-black font-mono transition-all border disabled:opacity-40 ${
+                                className={`py-1.5 rounded-lg text-xs font-black font-mono transition-colors border disabled:opacity-40 ${
                                     q.label === "MAX"
                                         ? "bg-[#2b1515] text-[#ffb3b3] border-[#7a2323] hover:border-[#d4af37] hover:text-[#ffe9a8]"
                                         : "bg-[#221b11] text-[#e7ddc8] border-[#3e3219] hover:border-[#d4af37]/70 hover:text-[#ffe9a8]"
@@ -177,7 +177,7 @@ const SideMenu: React.FC<SideMenuProps> = React.memo(
                         <FaBolt className="text-emerald-400 text-xs" />
                         {t("games.autoCashout")}
                     </label>
-                    <div className="flex items-center rounded-xl border-2 border-[#3e3219] bg-[#090806] focus-within:border-emerald-400/70 transition-all">
+                    <div className="flex items-center rounded-xl border-2 border-[#3e3219] bg-[#090806] focus-within:border-emerald-400/70 transition-colors">
                         <span className="pl-3.5 text-emerald-400 font-black text-base">x</span>
                         <input
                             id="crash-autocashout"
@@ -192,7 +192,7 @@ const SideMenu: React.FC<SideMenuProps> = React.memo(
                                 const value = Number(e.target.value);
                                 setAutoCashout(!Number.isFinite(value) || value <= 0 ? null : Math.min(1000, value));
                             }}
-                            className="w-full bg-transparent py-2.5 px-2.5 text-white font-mono tabular-nums font-black text-base outline-none disabled:opacity-55"
+                            className="w-full bg-transparent py-2.5 px-2.5 text-white font-mono tabular-nums font-black text-base outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 rounded-lg disabled:opacity-55"
                         />
                     </div>
                     <div className="grid grid-cols-5 gap-1.5">

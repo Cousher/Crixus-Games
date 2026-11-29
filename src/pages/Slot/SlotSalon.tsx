@@ -81,7 +81,7 @@ const SlotSalon = () => {
   return (
     <div className="w-full flex flex-col items-center gap-4 px-2 sm:px-4 pb-10">
       {/* AAA Imperial Slot Salon Lobby Bar */}
-      <div className="w-full max-w-[1200px] rounded-2xl border border-[#d4af37]/40 bg-gradient-to-b from-[#1a140d]/95 to-[#100c08]/95 p-2 sm:p-2.5 shadow-[0_14px_40px_rgba(0,0,0,0.82)]">
+      <div className="w-full max-w-[1280px] rounded-2xl border border-[#d4af37]/40 bg-gradient-to-b from-[#1a140d]/95 to-[#100c08]/95 p-2 sm:p-2.5 shadow-[0_14px_40px_rgba(0,0,0,0.82)]">
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
           {MACHINES.map((m) => {
             const active = activeMachine === m.id;
@@ -90,7 +90,7 @@ const SlotSalon = () => {
                 key={m.id}
                 type="button"
                 onClick={() => selectMachine(m.id)}
-                className={`relative flex items-center gap-2.5 px-2.5 sm:px-3 py-2 rounded-xl border-2 text-left transition-all cursor-pointer overflow-hidden ${
+                className={`relative flex items-center gap-2.5 px-2.5 sm:px-3 py-2 rounded-xl border-2 text-left transition-colors cursor-pointer overflow-hidden focus-visible:ring-2 focus-visible:ring-[#ffd966] ${
                   active
                     ? "bg-gradient-to-b from-[#36250c] to-[#1a1207] border-[#ffd966] shadow-[0_0_22px_rgba(212,175,55,0.32)]"
                     : "bg-[#15100b] border-[#2e2418] hover:border-[#d4af37]/55"
@@ -109,22 +109,22 @@ const SlotSalon = () => {
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-1.5">
                     <span
-                      className={`font-black text-xs sm:text-sm truncate ${
+                      className={`font-display font-black text-xs sm:text-sm truncate ${
                         active ? "text-[#fff5cc]" : "text-[#e5dbc4]"
                       }`}
                     >
                       {es ? m.nameEs : m.nameEn}
                     </span>
                     {m.badgeEs && (
-                      <span className="hidden sm:inline-block shrink-0 px-1.5 py-[1px] rounded bg-gradient-to-r from-[#b8901f] to-[#ffe28a] text-[#1a1204] text-[8px] font-black uppercase">
+                      <span className="hidden sm:inline-block shrink-0 px-1.5 py-[1px] rounded bg-gradient-to-r from-[#b8901f] to-[#ffe28a] text-[#1a1204] text-[9px] font-black uppercase">
                         {es ? m.badgeEs : m.badgeEn}
                       </span>
                     )}
                   </div>
-                  <p className="text-[10px] text-[#b9a77a] font-semibold truncate">
+                  <p className="text-[11px] text-[#b9a77a] font-semibold truncate">
                     {es ? m.tagEs : m.tagEn}
                   </p>
-                  <span className="text-[9px] font-mono font-bold text-emerald-400/90">
+                  <span className="text-[10px] font-mono font-bold text-emerald-400/90">
                     RTP {m.rtp}
                   </span>
                 </div>

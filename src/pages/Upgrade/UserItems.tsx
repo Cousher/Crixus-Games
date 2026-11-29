@@ -153,7 +153,7 @@ const UserItems: React.FC<Inventory> = ({
                             value={search}
                             onChange={(e) => setSearch(e.target.value)}
                             placeholder={t("games.searchItems")}
-                            className="bg-transparent py-1.5 w-full text-xs sm:text-sm text-white placeholder-gray-500 focus:outline-none"
+                            className="bg-transparent py-1.5 w-full text-xs sm:text-sm text-white placeholder-gray-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#ffd966] rounded-md"
                         />
                         {search && (
                             <AiOutlineClose

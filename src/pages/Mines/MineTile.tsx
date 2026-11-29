@@ -107,7 +107,7 @@ const MineTile: React.FC<MineTileProps> = ({
             ? { duration: 0.3 }
             : { duration: 0.18 }
         }
-        className={`w-full h-full relative rounded-xl sm:rounded-2xl select-none focus:outline-none ${
+        className={`w-full h-full relative rounded-xl sm:rounded-2xl select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[#ffd966] focus-visible:ring-offset-1 focus-visible:ring-offset-[#0e0b08] ${
           interactive ? "cursor-pointer" : "cursor-default"
         }`}
       >
