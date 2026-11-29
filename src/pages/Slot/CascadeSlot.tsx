@@ -956,7 +956,7 @@ const CascadeSlot = () => {
                     <div className="flex items-center gap-2 min-w-0">
                       <img
                         src={s.img}
-                        alt={s.labelEs}
+                        alt={es ? s.labelEs : s.labelEn}
                         width={26}
                         height={26}
                         loading="lazy"

@@ -107,7 +107,7 @@ const Marketplace: React.FC = () => {
         <div className="flex flex-col items-center md:items-start">
           <Title title={t("market.marketplace")} />
           <p className="text-xs md:text-sm text-[#9c8c72] -mt-2">
-            {t("market.subtitle", "Comerciá reliquias y armamento del Coliseo con otros gladiadores")}
+            {t("market.subtitle")}
           </p>
         </div>
 

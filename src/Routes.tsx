@@ -1,5 +1,6 @@
 import { lazy, Suspense } from "react";
 import { Route, Routes, Navigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 
 const Home = lazy(() => import("./pages/Home/Home"));
 const Profile = lazy(() => import("./pages/Profile/Profile"));
@@ -20,14 +21,18 @@ const BigBassCrash = lazy(() => import("./pages/BigBass/BigBassCrash"));
 const Rewards = lazy(() => import("./pages/Rewards/Rewards"));
 const DuelPage = lazy(() => import("./pages/Duel/DuelPage"));
 
-const RouteFallback = () => (
-  <div className="w-full min-h-[55vh] flex flex-col items-center justify-center gap-3 px-4">
-    <div className="w-10 h-10 rounded-full border-[3px] border-[#d4af37]/25 border-t-[#ffd966] animate-spin" />
-    <span className="text-[11px] font-bold uppercase tracking-[0.22em] text-[#a6906a]">
-      Cargando arena...
-    </span>
-  </div>
-);
+const RouteFallback = () => {
+  const { i18n } = useTranslation();
+  const es = (i18n.language || "es").startsWith("es");
+  return (
+    <div className="w-full min-h-[55vh] flex flex-col items-center justify-center gap-3 px-4">
+      <div className="w-10 h-10 rounded-full border-[3px] border-[#d4af37]/25 border-t-[#ffd966] animate-spin" />
+      <span className="text-[11px] font-bold uppercase tracking-[0.22em] text-[#a6906a]">
+        {es ? "Cargando arena..." : "Loading arena..."}
+      </span>
+    </div>
+  );
+};
 
 const AppRoutes = () => {
   return (

@@ -69,7 +69,7 @@ interface userDataSocketProps {
 }
 
 function App() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [isLogged, setIsLogged] = useState<boolean>(false);
   const [onlineUsers, setOnlineUsers] = useState<number>(0);
   const [userData, setUserData] = useState<User | null>(null);
@@ -127,8 +127,11 @@ function App() {
           setUserData(null);
           setIsLogged(false);
           if (captured) {
+            const isEs = (i18n.language || "es").startsWith("es");
             toast.info(
-              `🏛️ Invitado por @${captured}: registrate y llegá a Nivel 3 para cobrar +$500 extra`,
+              isEs
+                ? `🏛️ Invitado por @${captured}: registrate y llegá a Nivel 3 para cobrar +$500 extra`
+                : `🏛️ Invited by @${captured}: sign up and reach Level 3 to unlock +$500 bonus`,
               { theme: "dark", autoClose: 7000 }
             );
             setOpenUserFlow(true);

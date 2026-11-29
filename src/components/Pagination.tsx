@@ -1,4 +1,5 @@
 import React from "react";
+import { useTranslation } from "react-i18next";
 
 interface PaginationProps {
     totalPages: number;
@@ -7,6 +8,8 @@ interface PaginationProps {
 }
 
 const Pagination: React.FC<PaginationProps> = ({ totalPages, currentPage, setPage }) => {
+    const { i18n } = useTranslation();
+    const es = (i18n.language || "es").startsWith("es");
     const renderPageNumber = (pageNumber: number) => {
         const active = pageNumber === currentPage;
         return (
@@ -61,7 +64,7 @@ const Pagination: React.FC<PaginationProps> = ({ totalPages, currentPage, setPag
     };
 
     return (
-        <nav aria-label="Paginación" className="flex flex-wrap gap-2 items-center justify-center py-3">
+        <nav aria-label={es ? "Paginación" : "Pagination"} className="flex flex-wrap gap-2 items-center justify-center py-3">
             {renderPagination()}
         </nav>
     );

@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import Rarities from "../../components/Rarities";
 import { BasicItem } from "../../components/Types";
 
@@ -9,6 +10,7 @@ interface ShowPrizeProps {
 
 
 const ShowPrize: React.FC<ShowPrizeProps> = ({ openedItems, showPrize, animationAux2 }) => {
+    const { t } = useTranslation();
     return (
         <div className="flex items-center justify-center gap-8 w-full overflow-auto max-w-[40vw] md:max-w-none flex-wrap">
             {
@@ -58,11 +60,7 @@ const ShowPrize: React.FC<ShowPrizeProps> = ({ openedItems, showPrize, animation
                                                 )?.color,
                                             }}
                                         >
-                                            {
-                                                Rarities.find(
-                                                    (rarity) => rarity.id == openedItem.rarity
-                                                )?.name
-                                            }
+                                            {t(`rarity.${openedItem.rarity}`)}
                                         </span>
                                         <div
                                             style={{

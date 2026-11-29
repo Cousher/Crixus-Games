@@ -35,4 +35,23 @@ describe("translateApiMessage", () => {
       translateApiMessage("Price must be between $50 and $1000 for this rarity", undefined, "es")
     ).toContain("rareza");
   });
+
+  it("translates poker, roulette, rescue cap, and claimed bonus messages", () => {
+    expect(translateApiMessage("Not your turn", undefined, "es")).toBe("Todavía no es tu turno");
+    expect(translateApiMessage("Table is full", undefined, "es")).toBe("La mesa está llena");
+    expect(
+      translateApiMessage("Bonus is only available when your balance is under $1500", undefined, "es")
+    ).toContain("1.500");
+    expect(
+      translateApiMessage("Maximum 30 numbers can be covered per spin", undefined, "es")
+    ).toContain("30 números");
+    expect(
+      translateApiMessage(
+        "You must be at least level 5 for high-stake or private PvP poker tables",
+        undefined,
+        "es"
+      )
+    ).toContain("nivel 5");
+    expect(translateApiMessage("Claimed $500!", undefined, "es")).toBe("¡Reclamaste $500!");
+  });
 });

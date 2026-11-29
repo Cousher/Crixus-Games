@@ -1,18 +1,27 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, beforeEach } from "vitest";
 import { render } from "@testing-library/react";
+import i18n from "../i18n";
 import Monetary from "./Monetary";
 
 describe("Monetary", () => {
-  it("formats whole amounts with the KP symbol and no fraction by default", () => {
-    const { container } = render(<Monetary value={1234} />);
-    const text = container.textContent || "";
-    expect(text).toContain("$");
-    expect(text).toContain("1,234");
-    expect(text).not.toContain(".00");
+  beforeEach(async () => {
+    await i18n.changeLanguage("es");
   });
 
-  it("shows fractions when asked", () => {
+  it("formats whole amounts in es-AR when Spanish is active", () => {
+    const { container } = render(<Monetary value={1234} />);
+    const text = container.textContent || "";
+    expect(text).toBe("$1.234");
+  });
+
+  it("shows fractions in es-AR when asked", () => {
     const { container } = render(<Monetary value={1234.5} showFraction />);
-    expect(container.textContent || "").toContain("1,234.5");
+    expect(container.textContent || "").toBe("$1.234,5");
+  });
+
+  it("adapts formatting to en-US when English is active", async () => {
+    await i18n.changeLanguage("en");
+    const { container } = render(<Monetary value={1234.5} showFraction />);
+    expect(container.textContent || "").toBe("$1,234.5");
   });
 });

@@ -2,6 +2,7 @@ import Rarities from "../../components/Rarities";
 import { RiDoubleQuotesL } from "react-icons/ri";
 import { putFixDescription } from "../../services/users/UserServices";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { BiEditAlt } from "react-icons/bi";
 
 
@@ -12,6 +13,8 @@ interface IfixedItem {
 }
 
 const FixItem: React.FC<IfixedItem> = ({ fixedItem, isSameUser, setRefresh }) => {
+    const { i18n } = useTranslation();
+    const es = (i18n.language || "es").startsWith("es");
     const [description, setDescription] = useState<string>(
         fixedItem ? fixedItem.description : ""
     );
@@ -49,7 +52,7 @@ const FixItem: React.FC<IfixedItem> = ({ fixedItem, isSameUser, setRefresh }) =>
                         setIsEditing(false);
                     }}
                 >
-                    Guardar
+                    {es ? "Guardar" : "Save"}
                 </button>
             </div>
         );
@@ -76,7 +79,7 @@ const FixItem: React.FC<IfixedItem> = ({ fixedItem, isSameUser, setRefresh }) =>
                                     onMouseLeave={() => setIsHovering(false)}
                                 >
                                     <span className="text-center text-xs italic text-[#efe6cf] line-clamp-3">
-                                        {fixedItem.description ? description : "Sin descripción"}
+                                        {fixedItem.description ? description : es ? "Sin descripción" : "No description"}
                                     </span>
 
                                     {isSameUser && isHovering && (
@@ -100,7 +103,7 @@ const FixItem: React.FC<IfixedItem> = ({ fixedItem, isSameUser, setRefresh }) =>
                                         className="text-center flex items-center gap-1 cursor-pointer hover:text-[#ffe9a8]"
                                         onClick={() => setIsEditing(true)}
                                     >
-                                        Editar nota <BiEditAlt />
+                                        {es ? "Editar nota" : "Edit note"} <BiEditAlt />
                                     </span>
                                 )}
                                 <RiDoubleQuotesL className="text-lg text-[#d4af37] rotate-180" />

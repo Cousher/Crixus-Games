@@ -1,6 +1,7 @@
 import React, { useContext, useState } from "react";
 import { useTranslation } from "react-i18next";
 import MainButton from "../../components/MainButton";
+import Monetary from "../../components/Monetary";
 import UserContext from "../../UserContext";
 import { Link } from "react-router-dom";
 import { IMarketItem } from "../../components/Types";
@@ -58,16 +59,10 @@ const MarketItem: React.FC<Props> = ({ item, click, remove, loadingRemoval }) =>
 
       <div className="flex flex-col gap-2.5 z-10 pt-2 border-t border-[#261e14]">
         <p className="text-[#25D160] font-black text-lg text-center truncate">
-          {new Intl.NumberFormat("en-US", {
-            style: "currency",
-            currency: "DOL",
-            minimumFractionDigits: 0,
-          })
-            .format(item.price)
-            .replace("DOL", "$")}
+          <Monetary value={item.price} />
         </p>
         <MainButton
-          text={isFromLoggedUser ? t("market.remove", "Retirar") : t("market.buy", "Comprar")}
+          text={isFromLoggedUser ? t("market.remove") : t("market.buy")}
           onClick={click && (isFromLoggedUser ? remove : click)}
           disabled={!isLogged || loadingRemoval}
         />

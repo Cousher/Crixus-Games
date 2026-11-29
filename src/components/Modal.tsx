@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { useTranslation } from "react-i18next";
 import { IoMdClose } from "react-icons/io";
 
 interface ModalProps {
@@ -12,6 +13,8 @@ const FOCUSABLE_SELECTOR =
   'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 const Modal: React.FC<ModalProps> = ({ children, open, setOpen, width = "600px" }) => {
+  const { i18n } = useTranslation();
+  const es = (i18n.language || "es").startsWith("es");
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
 
@@ -103,7 +106,7 @@ const Modal: React.FC<ModalProps> = ({ children, open, setOpen, width = "600px" 
           type="button"
           className="absolute top-3 right-3 z-10 w-10 h-10 p-0 rounded-full bg-[#130f0a] border border-[#d4af37]/35 text-[#c8bba0] hover:text-[#ffe9a8] hover:border-[#ffd966] flex items-center justify-center transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-[#ffd966]"
           onClick={() => setOpen(false)}
-          aria-label="Cerrar ventana"
+          aria-label={es ? "Cerrar ventana" : "Close dialog"}
         >
           <IoMdClose className="w-5 h-5 shrink-0" />
         </button>

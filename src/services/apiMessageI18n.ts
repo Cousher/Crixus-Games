@@ -107,6 +107,28 @@ const ES_MAP: Record<string, string> = {
   "item removed": "Publicación eliminada",
   "item purchased": "¡Ítem comprado!",
 
+  // Poker Hold'em, Roulette & Slots
+  "not your turn": "Todavía no es tu turno",
+  "hand not active": "No hay ninguna mano activa",
+  "seat cannot act": "Este asiento no puede actuar ahora",
+  "cannot check when facing a bet": "No podés pasar si hay una apuesta activa",
+  "invalid raise amount": "Monto de subida inválido",
+  "invalid action": "Acción inválida",
+  "login required": "Tenés que iniciar sesión para jugar",
+  "too many requests": "Demasiadas solicitudes, esperá un segundo",
+  "operation in progress": "Ya hay una operación en curso",
+  "already seated at a table": "Ya estás sentado en una mesa",
+  "table not found": "Mesa no encontrada",
+  "invalid buy-in amount": "Monto de buy-in inválido",
+  "table is full": "La mesa está llena",
+  "internal error": "Error interno del servidor",
+  "not seated": "No estás sentado en la mesa",
+  "invalid rebuy amount": "Monto de recarga inválido",
+  "must be seated to configure bots": "Sentate en la mesa para configurar los Bots Gladiadores",
+  "invalid bets": "Apuestas inválidas",
+  "invalid slot machine": "Tragamonedas inválido",
+  "logged out": "Sesión cerrada",
+
   // Rate limits & generic errors
   "too many attempts, please try again later": "Demasiados intentos, probá de nuevo más tarde",
   "too many requests, slow down": "Demasiadas solicitudes, esperá un momento",
@@ -189,6 +211,13 @@ export const translateApiMessage = (
   );
   if (pokerLvlMatch) {
     return `Necesitás ser al menos nivel ${pokerLvlMatch[1]} para mesas altas o PvP privado de Poker`;
+  }
+
+  // Dynamic bonus claimed confirmation
+  const claimedMatch = raw.match(/^Claimed \$(\d[\d.,]*)!?$/i);
+  if (claimedMatch) {
+    const val = Number(claimedMatch[1].replace(/,/g, "")).toLocaleString("es-AR");
+    return `¡Reclamaste $${val}!`;
   }
 
   return raw;

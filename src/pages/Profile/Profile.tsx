@@ -176,7 +176,7 @@ const Profile = () => {
               }`}
             >
               <FiFilter className="text-base text-[#d4af37]" />
-              <span>{t("market.sortBy", "Filtros")}</span>
+              <span>{t("market.filters")}</span>
             </button>
           </div>
 

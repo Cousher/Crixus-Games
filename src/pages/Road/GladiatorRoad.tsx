@@ -970,7 +970,7 @@ const GladiatorRoad = () => {
                     type="button"
                     onClick={() => copyValue("hash", arena.hash!)}
                     className="text-[#d4af37] hover:text-[#ffe9a8] shrink-0 p-1 cursor-pointer"
-                    title="Copiar hash"
+                    title={es ? "Copiar hash" : "Copy hash"}
                   >
                     {copiedKey === "hash" ? <FaCheck className="text-emerald-400" /> : <FaCopy />}
                   </button>
@@ -987,7 +987,7 @@ const GladiatorRoad = () => {
                       type="button"
                       onClick={() => copyValue("seed", roundResult.serverSeed)}
                       className="text-[#d4af37] hover:text-[#ffe9a8] shrink-0 p-1 cursor-pointer"
-                      title="Copiar seed"
+                      title={es ? "Copiar seed" : "Copy seed"}
                     >
                       {copiedKey === "seed" ? <FaCheck className="text-emerald-400" /> : <FaCopy />}
                     </button>

@@ -37,7 +37,8 @@ const UserItems: React.FC<Inventory> = ({
     toggleReload,
     setSelectedTarget,
 }) => {
-    const { t } = useTranslation();
+    const { t, i18n } = useTranslation();
+    const es = (i18n.language || "es").startsWith("es");
     const [inventory, setInventory] = useState<any[]>([]);
     const [loading, setLoading] = useState<boolean>(true);
     const [pageLimit, setPageLimit] = useState<number>(0);
@@ -237,7 +238,7 @@ const UserItems: React.FC<Inventory> = ({
                     disabled={currentPage <= 1}
                     onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
                     className="p-1 text-xl text-[#ECA823] disabled:text-[#555] disabled:cursor-not-allowed"
-                    aria-label="Página anterior"
+                    aria-label={es ? "Página anterior" : "Previous page"}
                 >
                     <MdOutlineNavigateBefore />
                 </button>
@@ -250,7 +251,7 @@ const UserItems: React.FC<Inventory> = ({
                     disabled={pageLimit === 0 || currentPage >= pageLimit}
                     onClick={() => setCurrentPage((prev) => prev + 1)}
                     className="p-1 text-xl text-[#ECA823] disabled:text-[#555] disabled:cursor-not-allowed"
-                    aria-label="Página siguiente"
+                    aria-label={es ? "Página siguiente" : "Next page"}
                 >
                     <MdOutlineNavigateNext />
                 </button>

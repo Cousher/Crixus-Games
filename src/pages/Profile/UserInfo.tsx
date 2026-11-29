@@ -217,8 +217,8 @@ const UserInfo: React.FC<UserProps> = ({
             </div>
             <div className="flex w-full items-center justify-between">
               <span className="text-xs font-mono text-[#a39475]">
-                {new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 }).format(xp)} /{" "}
-                {new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 }).format(
+                {new Intl.NumberFormat(es ? "es-AR" : "en-US", { maximumFractionDigits: 0 }).format(xp)} /{" "}
+                {new Intl.NumberFormat(es ? "es-AR" : "en-US", { maximumFractionDigits: 0 }).format(
                   nextLevelXp
                 )}{" "}
                 XP
@@ -227,7 +227,11 @@ const UserInfo: React.FC<UserProps> = ({
               <span
                 className="text-xs text-[#e5bc48] cursor-help underline font-semibold"
                 data-tooltip-id="my-tooltip"
-                data-tooltip-content="Cada juego y caja otorga XP según su riesgo (de 1 a 5 XP por $1 apostado)."
+                data-tooltip-content={
+                  es
+                    ? "Cada juego y caja otorga XP según su ventaja (1 a 10 XP por $1 apostado; en Poker, 100 XP por $1 de rake)."
+                    : "Each game and case grants XP based on edge (1 to 10 XP per $1 wagered; 100 XP per $1 rake in Poker)."
+                }
               >
                 Info
               </span>

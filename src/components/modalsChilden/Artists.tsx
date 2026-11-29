@@ -1,60 +1,79 @@
 import { useTranslation } from "react-i18next";
 
-const Assets = () => {
-    const { i18n } = useTranslation();
-    const es = (i18n.language || "es").startsWith("es");
+const Artists = () => {
+  const { i18n } = useTranslation();
+  const es = (i18n.language || "es").startsWith("es");
 
-    return (
-        <div className="p-4">
-            <span className="text-2xl font-bold mb-4">{es ? "Artistas" : "Artists"}</span>
+  return (
+    <div className="flex flex-col gap-4 text-sm text-[#e6dcc6]">
+      <h2 className="font-display text-xl sm:text-2xl font-black uppercase tracking-wider gold-text">
+        {es ? "Arte y Créditos" : "Art & Credits"}
+      </h2>
 
-            <p className="text-sm mb-4 text-justify">
-                {es ? 
-                    <>Si sos dueño de algún recurso utilizado en este sitio web sin tu permiso, por favor contactame en <a href="mailto:novadrake76@gmail.com" className="text-blue-500">novadrake76@gmail.com</a> para solicitar que sea removido.</> 
-                : 
-                    <>If you have an asset of your belonging that's being used in this website without permission, please contact me at <a href="mailto:novadrake76@gmail.com" className="text-blue-500">novadrake76@gmail.com</a> to request the removal.</>}
-            </p>
+      <p className="leading-relaxed text-[#d8ccb2]">
+        {es ? (
+          <>
+            Todo el arte visual de <strong className="text-[#ffe9a8]">Crixus Games</strong> —cofres,
+            reliquias, escenarios del Coliseo, rodillos y cartas— fue diseñado específicamente para nuestra
+            plataforma. Si considerás que algún recurso requiere atribución adicional o revisión, escribinos a{" "}
+            <a
+              href="mailto:soporte@crixus.com.ar"
+              className="text-[#ffd966] underline underline-offset-4 hover:text-[#fff2c2]"
+            >
+              soporte@crixus.com.ar
+            </a>
+            .
+          </>
+        ) : (
+          <>
+            All visual artwork in <strong className="text-[#ffe9a8]">Crixus Games</strong> —chests, relics,
+            Colosseum stages, reels, and cards— was created specifically for our platform. If you believe any
+            asset requires attribution or review, please reach out at{" "}
+            <a
+              href="mailto:soporte@crixus.com.ar"
+              className="text-[#ffd966] underline underline-offset-4 hover:text-[#fff2c2]"
+            >
+              soporte@crixus.com.ar
+            </a>
+            .
+          </>
+        )}
+      </p>
 
-            <div className="mb-4 flex flex-col gap-2">
-                <span className="text-xl font-bold mb-2">{es ? "Cajas" : "Cases"}</span>
-                <p className="text-md">
-                    {es ? "Los cofres y todos los ítems gladiadores son arte original creado para Crixus Games." : "The chests and all gladiator items are original art created for Crixus Games."}
-                </p>
-            </div>
+      <div className="rounded-xl bg-[#110d09] border border-[#2f2518] p-4 flex flex-col gap-1.5">
+        <span className="text-sm font-black uppercase tracking-wider text-[#ffe9a8]">
+          {es ? "Cofres y Reliquias" : "Chests & Relics"}
+        </span>
+        <p className="text-xs sm:text-sm text-[#c8bba0] leading-relaxed">
+          {es
+            ? "Las cajas imperiales y todos los ítems de gladiadores son arte original producido para el universo de Crixus Games."
+            : "Imperial cases and all gladiator collectibles are original artwork produced for the Crixus Games universe."}
+        </p>
+      </div>
 
-            <div className="mb-4 flex flex-col gap-2">
-                <span className="text-xl font-bold mb-2">{es ? "Juegos" : "Games"}</span>
-                <p className="text-md">
-                    {es ? "El arte de Crash y el banner son de Urban Legend in Limbo." : "Crash arts and banner art are from Urban Legend in Limbo."}
-                </p>
+      <div className="rounded-xl bg-[#110d09] border border-[#2f2518] p-4 flex flex-col gap-1.5">
+        <span className="text-sm font-black uppercase tracking-wider text-[#ffe9a8]">
+          {es ? "Juegos y Escenarios" : "Games & Arenas"}
+        </span>
+        <p className="text-xs sm:text-sm text-[#c8bba0] leading-relaxed">
+          {es
+            ? "Los escenarios, símbolos, fichas y efectos visuales de Poker Hold'em, Ruleta, Salón de Tragamonedas, Minas, Caza Imperial, Crash, Globo, Camino del Gladiador, Cara o Cruz y Duelos 1v1 pertenecen a la colección oficial de Crixus Games."
+            : "Arenas, symbols, chips, and visual effects across Texas Hold'em, Roulette, the Slot Salon, Mines, Imperial Hunt, Crash, Balloon, Gladiator Road, Coin Flip, and 1v1 Duels belong to the official Crixus Games collection."}
+        </p>
+      </div>
 
-                <p className="text-md">
-                    {es ? "El arte de Tragamonedas es de Touhou Kouryuudou ~ Unconnected Marketeers." : "Slots arts are from Touhou Kouryuudou ~ Unconnected Marketeers."}
-                </p>
-
-                <p className="text-md">
-                    {es ? "El arte de Cara o Cruz es de azumammeri:" : "Coinflip arts are from azumammeri:"} <a href="https://x.com/azumammeri" target="_blank" rel="noreferrer" className="text-blue-500">https://x.com/azumammeri</a>.
-                </p>
-
-                <p className="text-md">
-                    {es ? "La foto de perfil de Cirno es de AshleyChan-D:" : "The Cirno profile picture is from AshleyChan-D:"} <a href="https://www.deviantart.com/ashleychan-d/art/Cirno-Fumo-Fanart-854752870" target="_blank" rel="noreferrer" className="text-blue-500">https://www.deviantart.com/ashleychan-d/art/Cirno-Fumo-Fanart-854752870</a>.
-                </p>
-
-                <p className="text-md">
-                    {es ? "La foto del banner del Casino es de Gensokyo 2077:" : "The Casino banner picture is from Gensokyo 2077:"} <a href="https://www.pixiv.net/en/artworks/110665474" target="_blank" rel="noreferrer" className="text-blue-500">https://www.pixiv.net/en/artworks/110665474</a>.
-                </p>
-
-                <p className="text-md">
-                    {es ? "La foto del banner de Mike es de Azura:" : "The Mike banner picture is from Azura:"} <a href="https://www.pixiv.net/en/users/106357304" target="_blank" rel="noreferrer" className="text-blue-500">https://www.pixiv.net/en/users/106357304</a>.
-                </p>
-
-                <p className="text-md">
-                    {es ? "El logo de Joon es de 忍忍:" : "The Joon logo is from 忍忍:"} <a href="https://www.pixiv.net/en/artworks/66805800" target="_blank" rel="noreferrer" className="text-blue-500">https://www.pixiv.net/en/artworks/66805800</a>.
-                </p>
-                
-            </div>
-        </div>
-    );
+      <div className="rounded-xl bg-[#110d09] border border-[#2f2518] p-4 flex flex-col gap-1.5">
+        <span className="text-sm font-black uppercase tracking-wider text-[#ffe9a8]">
+          {es ? "Audio e Iconografía" : "Audio & Iconography"}
+        </span>
+        <p className="text-xs sm:text-sm text-[#c8bba0] leading-relaxed">
+          {es
+            ? "Los efectos sonoros se sintetizan en tiempo real con Web Audio API. Los íconos de interfaz utilizan librerías abiertas (Font Awesome, Game Icons y Material Design)."
+            : "Sound effects are synthesized in real time via Web Audio API. UI icons are powered by open-source icon sets (Font Awesome, Game Icons, and Material Design)."}
+        </p>
+      </div>
+    </div>
+  );
 };
 
-export default Assets;
+export default Artists;

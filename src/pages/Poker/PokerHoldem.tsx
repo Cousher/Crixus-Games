@@ -119,6 +119,15 @@ const ACTION_BADGES: Record<string, { es: string; en: string; cls: string }> = {
   timeout_fold: { es: "TIEMPO", en: "TIMEOUT", cls: "bg-zinc-900 text-zinc-400 border-zinc-600" },
 };
 
+const PHASE_LABELS: Record<PokerTableState["phase"], { es: string; en: string }> = {
+  waiting: { es: "ESPERANDO", en: "WAITING" },
+  preflop: { es: "PRE-FLOP", en: "PRE-FLOP" },
+  flop: { es: "FLOP", en: "FLOP" },
+  turn: { es: "TURN", en: "TURN" },
+  river: { es: "RIVER", en: "RIVER" },
+  showdown: { es: "DEFINICIÓN", en: "SHOWDOWN" },
+};
+
 const cardKey = (c: CardModel) => `${c.rank}-${c.suit}`;
 
 const PokerHoldem = () => {
@@ -282,7 +291,10 @@ const PokerHoldem = () => {
     socket.emit("poker:sit", { tableId: table.tableId, seatIndex, buyIn: cleanBuyIn }, (res: any) => {
       setBusy(false);
       if (!res?.ok) {
-        toast.error(translateApiMessage(res?.message, i18n.language) || res?.message || "Error", { theme: "dark" });
+        toast.error(
+          translateApiMessage(res?.message, es ? "No pudiste sentarte en la mesa" : "Could not sit at the table", i18n.language),
+          { theme: "dark" }
+        );
       }
     });
   };
@@ -293,9 +305,12 @@ const PokerHoldem = () => {
     socket.emit("poker:stand", { tableId: table.tableId }, (res: any) => {
       setBusy(false);
       if (!res?.ok) {
-        toast.error(res?.message || "Error", { theme: "dark" });
+        toast.error(
+          translateApiMessage(res?.message, es ? "No pudiste salir de la mesa" : "Could not leave table", i18n.language),
+          { theme: "dark" }
+        );
       } else if (res.pending) {
-        toast.info(es ? "Saldrás automáticamente al terminar esta mano" : "You will stand up after this hand finishes", {
+        toast.info(es ? "Vas a salir automáticamente al terminar esta mano" : "You will stand up after this hand finishes", {
           theme: "dark",
         });
       }
@@ -312,9 +327,17 @@ const PokerHoldem = () => {
     socket.emit("poker:rebuy", { tableId: table.tableId, amount: add }, (res: any) => {
       setBusy(false);
       if (res?.ok) {
-        toast.success(es ? `+$${add} agregados a tu stack` : `+$${add} added to your stack`, { theme: "dark" });
+        toast.success(
+          es
+            ? `+$${add.toLocaleString("es-AR")} agregados a tu stack`
+            : `+$${add.toLocaleString("en-US")} added to your stack`,
+          { theme: "dark" }
+        );
       } else {
-        toast.error(translateApiMessage(res?.message, i18n.language) || res?.message || "Error", { theme: "dark" });
+        toast.error(
+          translateApiMessage(res?.message, es ? "No se pudo recargar fichas" : "Could not rebuy chips", i18n.language),
+          { theme: "dark" }
+        );
       }
     });
   };
@@ -324,9 +347,14 @@ const PokerHoldem = () => {
     sound.play("chip");
     socket.emit("poker:setBots", { tableId: table.tableId, count }, (res: any) => {
       if (!res?.ok && res?.message) {
-        toast.info(es ? "Sentate en la mesa para configurar los Bots Gladiadores" : "Sit at the table to adjust Gladiator Bots", {
-          theme: "dark",
-        });
+        toast.info(
+          translateApiMessage(
+            res.message,
+            es ? "Sentate en la mesa para configurar los Bots Gladiadores" : "Sit at the table to adjust Gladiator Bots",
+            i18n.language
+          ),
+          { theme: "dark" }
+        );
       }
     });
   };
@@ -388,7 +416,7 @@ const PokerHoldem = () => {
             <FaPlus />
           </span>
           <span className="text-[10px] font-black uppercase tracking-wider text-[#c8bba0]">
-            {mySeat ? (es ? "Asiento libre" : "Open Seat") : es ? `Sentarse #${seatIndex + 1}` : `Sit #${seatIndex + 1}`}
+            {mySeat ? (es ? "Asiento libre" : "Open Seat") : es ? `Sentate #${seatIndex + 1}` : `Sit #${seatIndex + 1}`}
           </span>
         </button>
       );
@@ -420,7 +448,7 @@ const PokerHoldem = () => {
         {/* Dealer Button Puck */}
         {isDealer && (
           <span
-            title="Dealer"
+            title={es ? "Repartidor (Dealer)" : "Dealer"}
             className="absolute -top-2.5 -left-2 w-6 h-6 rounded-full bg-gradient-to-b from-[#fff5cc] to-[#d4af37] border-2 border-[#1a1204] text-[#1a1204] font-black text-[10px] flex items-center justify-center shadow-lg z-20"
           >
             D
@@ -589,7 +617,7 @@ const PokerHoldem = () => {
                   className="h-9 px-3 rounded-xl bg-red-950/80 hover:bg-red-900 border border-red-500/45 text-red-200 text-xs font-black uppercase inline-flex items-center gap-1.5"
                 >
                   <FaDoorOpen />
-                  {es ? "Retirarme" : "Cash Out"}
+                  {es ? "Salir de la mesa" : "Leave Table"}
                 </button>
               </div>
             )}
@@ -606,6 +634,7 @@ const PokerHoldem = () => {
                 ]
             ).map((t) => {
               const active = selectedTableId === t.tableId;
+              const requiresLvl5 = t.tableId !== "bronze";
               return (
                 <button
                   key={t.tableId}
@@ -622,9 +651,16 @@ const PokerHoldem = () => {
                   }`}
                 >
                   <div>
-                    <p className={`font-black text-xs sm:text-sm ${active ? "text-[#fff3c4]" : "text-[#e5dbc4]"}`}>
-                      {es ? t.nameEs : t.nameEn}
-                    </p>
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <p className={`font-black text-xs sm:text-sm ${active ? "text-[#fff3c4]" : "text-[#e5dbc4]"}`}>
+                        {es ? t.nameEs : t.nameEn}
+                      </p>
+                      {requiresLvl5 && (
+                        <span className="px-1.5 py-[1px] rounded bg-[#2a1f0e] border border-[#d4af37]/40 text-[9px] font-black text-[#ffd966] uppercase">
+                          {es ? "Nv. 5+" : "Lvl 5+"}
+                        </span>
+                      )}
+                    </div>
                     <p className="font-mono text-[10px] text-[#d4af37] font-bold">
                       ${t.smallBlind}/${t.bigBlind}
                     </p>
@@ -657,11 +693,11 @@ const PokerHoldem = () => {
             <div className="relative z-10 flex flex-wrap items-center justify-center gap-2">
               <span className="px-4 py-1.5 rounded-full bg-[#110d08]/92 border border-[#ffd966]/70 font-mono font-black text-sm sm:text-base text-[#fff3b0] shadow-[0_0_20px_rgba(212,175,55,0.28)] inline-flex items-center gap-2">
                 <FaCoins className="text-[#ffd966]" />
-                {es ? "BOTE:" : "POT:"} <Monetary value={table?.pot || 0} />
+                {es ? "POZO:" : "POT:"} <Monetary value={table?.pot || 0} />
               </span>
               {table && table.handNumber > 0 && (
                 <span className="px-2.5 py-1 rounded-full bg-black/55 border border-white/15 text-[10px] font-black uppercase tracking-widest text-[#d8ccb2]">
-                  #{table.handNumber} · {table.phase.toUpperCase()}
+                  #{table.handNumber} · {es ? PHASE_LABELS[table.phase].es : PHASE_LABELS[table.phase].en}
                 </span>
               )}
             </div>
@@ -752,13 +788,13 @@ const PokerHoldem = () => {
                 )}
                 {table && (
                   <div className="flex items-center justify-between text-[10px] font-mono text-[#9b8d6f]">
-                    <span>Min ${table.minBuyIn}</span>
+                    <span>{es ? "Mín" : "Min"} ${table.minBuyIn.toLocaleString(es ? "es-AR" : "en-US")}</span>
                     <span>
                       {es
                         ? "Entrás con 3 Bots Gladiadores listos (editable al instante)"
                         : "Starts instantly with 3 Gladiator Bots (adjustable anytime)"}
                     </span>
-                    <span>Max ${table.maxBuyIn}</span>
+                    <span>{es ? "Máx" : "Max"} ${table.maxBuyIn.toLocaleString(es ? "es-AR" : "en-US")}</span>
                   </div>
                 )}
               </div>
@@ -769,7 +805,7 @@ const PokerHoldem = () => {
                 onClick={() => handleSit()}
                 className="cta-pulse h-12 px-8 rounded-xl bg-gradient-to-r from-[#b8901f] via-[#ffe28a] to-[#b8901f] border border-[#fff5cc] text-[#1a1204] font-black uppercase tracking-[0.16em] text-sm cursor-pointer disabled:opacity-50"
               >
-                {es ? "SENTARSE Y JUGAR" : "SIT & PLAY"}
+                {es ? "SENTATE Y JUGÁ" : "SIT & PLAY"}
               </button>
             </div>
           ) : (
@@ -783,9 +819,9 @@ const PokerHoldem = () => {
                         {es ? "Subida:" : "Raise:"}
                       </span>
                       {[
-                        { label: "Min", val: minLegalRaise },
-                        { label: "½ Pot", val: Math.min(maxTotalBet, Math.max(minLegalRaise, Math.round(table.pot * 0.5))) },
-                        { label: "Pot", val: Math.min(maxTotalBet, Math.max(minLegalRaise, table.pot)) },
+                        { label: es ? "Mín" : "Min", val: minLegalRaise },
+                        { label: es ? "½ Pozo" : "½ Pot", val: Math.min(maxTotalBet, Math.max(minLegalRaise, Math.round(table.pot * 0.5))) },
+                        { label: es ? "Pozo" : "Pot", val: Math.min(maxTotalBet, Math.max(minLegalRaise, table.pot)) },
                         { label: "ALL-IN", val: maxTotalBet },
                       ].map((p) => (
                         <button
@@ -821,7 +857,7 @@ const PokerHoldem = () => {
                       onClick={() => sendAction("fold")}
                       className="h-12 rounded-xl bg-gradient-to-b from-red-900 to-red-950 hover:from-red-800 border border-red-500/60 text-red-100 font-black uppercase tracking-wider text-xs sm:text-sm cursor-pointer"
                     >
-                      {es ? "Retirarse" : "Fold"}
+                      {es ? "No ir" : "Fold"}
                     </button>
 
                     {toCall === 0 ? (
@@ -873,7 +909,7 @@ const PokerHoldem = () => {
                       : "⏳ Dealing next hand in the Colosseum..."
                     : table?.phase === "showdown"
                     ? es
-                      ? "🏆 Resolviendo el bote · Próxima mano en instantes..."
+                      ? "🏆 Resolviendo el pozo · Próxima mano en instantes..."
                       : "🏆 Settling pot · Next hand dealing shortly..."
                     : es
                     ? `Esperando turno de ${table?.seats[table.activeSeat]?.username || "jugador"}...`

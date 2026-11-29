@@ -48,11 +48,11 @@ const MobileBottomNav = () => {
   }, [drawerOpen]);
 
   const gamesGrid = [
-    { name: t("nav.poker"), path: "/poker", icon: <GiPokerHand className="text-lg" />, tag: "LIVE" },
-    { name: t("nav.roulette"), path: "/roulette", icon: <FaCompactDisc className="text-base" />, tag: "NEW" },
+    { name: t("nav.poker"), path: "/poker", icon: <GiPokerHand className="text-lg" />, tag: t("ux.badge_live") },
+    { name: t("nav.roulette"), path: "/roulette", icon: <FaCompactDisc className="text-base" />, tag: t("ux.badge_new") },
     { name: t("nav.slots"), path: "/slot", icon: <FaDice className="text-base" />, tag: "4×" },
     { name: t("nav.mines"), path: "/mines", icon: <GiMineExplosion className="text-lg" /> },
-    { name: t("nav.caza"), path: "/caza", icon: <FaPaw className="text-base" />, tag: "LIVE" },
+    { name: t("nav.caza"), path: "/caza", icon: <FaPaw className="text-base" />, tag: t("ux.badge_live") },
     { name: t("nav.crash"), path: "/crash", icon: <FaRocket className="text-base" /> },
     { name: t("nav.balloon"), path: "/balloon", icon: <FaWind className="text-base" /> },
     { name: t("nav.road"), path: "/road", icon: <FaFire className="text-base" /> },
@@ -190,7 +190,7 @@ const MobileBottomNav = () => {
             }
           >
             <FaGift className="text-base" />
-            <span>{es ? "Premios" : "Rewards"}</span>
+            <span className="text-[10px] leading-tight">{t("nav.rewards")}</span>
           </NavLink>
 
           <button
@@ -201,7 +201,7 @@ const MobileBottomNav = () => {
             }`}
           >
             <FaUser className="text-base" />
-            <span>{isLogged ? (es ? "Perfil" : "Profile") : es ? "Entrar" : "Login"}</span>
+            <span>{isLogged ? (es ? "Perfil" : "Profile") : t("nav.signIn")}</span>
           </button>
         </div>
       </nav>

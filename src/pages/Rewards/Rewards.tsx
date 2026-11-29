@@ -135,7 +135,10 @@ const Rewards = () => {
             const res = await claimStreak();
             sound.play("bonus");
             coinRainEmitter.trigger(45);
-            toast.success(`+ $${res.reward} (${t("rewards.day")} ${res.streak})`, { theme: "dark" });
+            toast.success(
+                `+$${Number(res.reward).toLocaleString(es ? "es-AR" : "en-US")} (${t("rewards.day")} ${res.streak})`,
+                { theme: "dark" }
+            );
             updateBalance(res.walletBalance);
             await refresh();
         } catch (error: any) {
@@ -151,7 +154,7 @@ const Rewards = () => {
             const res = await claimMission(key);
             sound.play("bonus");
             coinRainEmitter.trigger(30);
-            toast.success(`+ $${res.reward}`, { theme: "dark" });
+            toast.success(`+$${Number(res.reward).toLocaleString(es ? "es-AR" : "en-US")}`, { theme: "dark" });
             updateBalance(res.walletBalance);
             await refresh();
         } catch (error: any) {
@@ -167,7 +170,7 @@ const Rewards = () => {
             const res = await claimLevelRewards();
             sound.play("bonus");
             coinRainEmitter.trigger(65);
-            toast.success(`+ $${res.reward}`, { theme: "dark" });
+            toast.success(`+$${Number(res.reward).toLocaleString(es ? "es-AR" : "en-US")}`, { theme: "dark" });
             updateBalance(res.walletBalance);
             await refresh();
         } catch (error: any) {

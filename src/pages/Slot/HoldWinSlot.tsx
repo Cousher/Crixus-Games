@@ -812,7 +812,7 @@ const HoldWinSlot = () => {
               return (
                 <div key={k} className="flex items-center justify-between gap-2 text-[11px] py-1 border-b border-white/5 last:border-0">
                   <div className="flex items-center gap-2 min-w-0">
-                    <img src={s.img} alt={s.labelEs} width={26} height={26} loading="lazy" decoding="async" className="w-6 h-6 rounded-md object-cover border border-[#d4af37]/40 shrink-0" />
+                    <img src={s.img} alt={es ? s.labelEs : s.labelEn} width={26} height={26} loading="lazy" decoding="async" className="w-6 h-6 rounded-md object-cover border border-[#d4af37]/40 shrink-0" />
                     <span className="font-bold text-[#e5dbc4] truncate">{es ? s.labelEs : s.labelEn}</span>
                   </div>
                   <span className="font-mono font-bold text-[#ffd966]">{s.pay5}×</span>

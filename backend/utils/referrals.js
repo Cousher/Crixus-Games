@@ -101,7 +101,7 @@ async function applyReferralOnSignup(newUser, rawCode, clientIp, io = null) {
       { $addToSet: { friends: newUser._id } }
     );
 
-    const notice = `${newUser.username} joined your Legion! You'll earn $${REFERRER_BONUS} when they reach Level ${REFERRER_UNLOCK_LEVEL}.`;
+    const notice = `${newUser.username} joined your Legion! You'll earn $${REFERRER_BONUS} when they reach Level ${REFERRER_UNLOCK_LEVEL} (after 48h).`;
     await Notification.create({
       senderId: newUser._id,
       receiverId: referrer._id,

@@ -49,7 +49,8 @@ const SideMenu: React.FC<SideMenuProps> = React.memo(
         liveMultiplier,
         disableButton,
     }) => {
-        const { t } = useTranslation();
+        const { t, i18n } = useTranslation();
+        const es = (i18n.language || "es").startsWith("es");
 
         const userBalance = Number(userData?.walletBalance ?? 0);
         const cleanBet = Math.floor(Number(bet) || 0);
@@ -91,9 +92,9 @@ const SideMenu: React.FC<SideMenuProps> = React.memo(
             }
             if (gameStarted) return t("games.waitNextRound");
             if (cleanBet < MIN_BET) return t("games.placeBetValue");
-            if (cleanBet > MAX_BET) return `${t("games.maxBet")} (10,000)`;
+            if (cleanBet > MAX_BET) return t("games.maxBet", { max: MAX_BET.toLocaleString(es ? "es-AR" : "en-US") });
             if (userBalance < cleanBet) return t("games.notEnough");
-            return `${t("games.placeBet")} · $${cleanBet.toLocaleString("en-US")}`;
+            return `${t("games.placeBet")} · $${cleanBet.toLocaleString(es ? "es-AR" : "en-US")}`;
         };
 
         return (

@@ -62,7 +62,7 @@ const GameListing: React.FC<GameListingProps> = ({ name, description }) => {
                             <div className="relative overflow-hidden rounded-xl border-2 border-[#d4af37]/45 group-hover:border-[#ffd966] bg-[#0b0908] shadow-[inset_0_0_30px_rgba(0,0,0,0.8)] transition-colors duration-300">
                                 <img
                                     src={item.image}
-                                    alt={item.title}
+                                    alt={t(item.tkey)}
                                     loading="lazy"
                                     decoding="async"
                                     width={512}

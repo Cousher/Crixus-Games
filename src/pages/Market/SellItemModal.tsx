@@ -167,7 +167,7 @@ const SellItemModal: React.FC<Props> = ({ isOpen, onClose, setRefresh }) => {
             />
             {!!price && price > 0 && (
               <p className="mt-2 text-xs text-[#9c8c72]">
-                {t("market.feeNotice", "Comisión del mercado 5%. Vas a recibir:")}{" "}
+                {t("market.feeNotice")}{" "}
                 <span className="font-bold text-[#e5bc48]">
                   ${(Math.floor(price * 0.95 * 100) / 100).toLocaleString()}
                 </span>
@@ -197,7 +197,7 @@ const SellItemModal: React.FC<Props> = ({ isOpen, onClose, setRefresh }) => {
             className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[#16120d] border border-[#3a2e1f] hover:border-[#d4af37] text-xs font-bold uppercase tracking-wider text-[#d4af37] transition-colors"
           >
             <FiFilter className="text-base" />
-            <span>{t("market.sortBy", "Filtros")}</span>
+            <span>{t("market.filters")}</span>
           </button>
           {openFilters && <Filters filters={filters} setFilters={setFilters} onKeyPress={handleEnterPress} />}
         </div>

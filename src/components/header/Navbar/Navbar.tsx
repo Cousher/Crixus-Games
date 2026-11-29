@@ -174,7 +174,7 @@ const Navbar: React.FC<NavbarProps> = ({
             <button
               type="button"
               onClick={toggleSidebar}
-              aria-label="Menú"
+              aria-label={es ? "Menú" : "Menu"}
               className="md:hidden shrink-0 w-10 h-10 p-0 rounded-xl bg-[#17120c] border border-[#d4af37]/35 text-[#ffe9a8] flex items-center justify-center"
             >
               <FaBars className="w-4 h-4 shrink-0" />
@@ -197,7 +197,7 @@ const Navbar: React.FC<NavbarProps> = ({
                   Crixus Games
                 </span>
                 <span className="text-[10px] text-[#9b8d6f] uppercase tracking-[0.24em] font-bold">
-                  Imperial Social Casino
+                  {es ? "El Coliseo del Casino Social" : "Imperial Social Casino"}
                 </span>
               </div>
             </Link>
@@ -207,7 +207,7 @@ const Navbar: React.FC<NavbarProps> = ({
               <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
               <span>{onlineUsers}</span>
               <span className="font-sans text-[10px] uppercase tracking-wider text-emerald-300/75">
-                online
+                {es ? "en línea" : "online"}
               </span>
             </div>
           </div>

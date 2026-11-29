@@ -205,8 +205,8 @@ const Slots = () => {
       setAutoSpinsLeft(0);
       toast.error(
         es
-          ? "La apuesta debe ser un entero entre $1 y $50.000"
-          : "Bet must be an integer between $1 and $50,000"
+          ? "La apuesta debe ser un entero entre $1 y $5.000"
+          : "Bet must be an integer between $1 and $5,000"
       );
       return;
     }

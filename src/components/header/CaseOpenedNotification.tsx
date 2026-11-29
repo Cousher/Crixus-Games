@@ -85,7 +85,7 @@ const CaseOpenedNotification: React.FC<CaseOpenedNotificationProps> = ({
           <Link to={`profile/${user.id}`} className="absolute -bottom-2 flex items-center">
             <img
               src={user.profilePicture}
-              alt={"case"}
+              alt={user.name}
               className="w-12 h-12  z-10 object-cover rounded-full p-2 transition-all hover:scale-110 "
             />
             <div className="z-10 text-base text-gray-200">{user.name.length > 20 ? `${user.name.slice(0, 20)}...` : user.name}</div>

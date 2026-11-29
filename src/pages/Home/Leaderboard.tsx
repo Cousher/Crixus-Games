@@ -61,7 +61,7 @@ const LEAGUE_META: Record<
         accent: "text-[#d8b4fe]",
     },
     emperor: {
-        es: "Cónsules del Coliseo",
+        es: "Emperadores del Coliseo",
         en: "Colosseum Emperors",
         badgeCls: "bg-[#301014] border-[#fb7185]/70 text-[#ffe4e6]",
         accent: "text-[#fda4af]",

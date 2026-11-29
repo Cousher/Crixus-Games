@@ -415,7 +415,7 @@ const CrashGame = () => {
               type="button"
               onClick={() => copyValue("seed", lastSeed)}
               className="text-[#d4af37] hover:text-[#ffe9a8] shrink-0 p-1"
-              title="Copiar seed"
+              title={es ? "Copiar seed" : "Copy seed"}
             >
               {copiedKey === "seed" ? <FaCheck className="text-emerald-400" /> : <FaCopy />}
             </button>

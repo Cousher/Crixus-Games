@@ -29,11 +29,16 @@ function Footer() {
     {
       title: t("footer.games"),
       links: [
-        { title: t("road.title"), onClick: () => navigate("/road") },
-        { title: t("nav.crash"), onClick: () => navigate("/crash") },
+        { title: t("nav.poker"), onClick: () => navigate("/poker") },
+        { title: t("nav.roulette"), onClick: () => navigate("/roulette") },
         { title: t("nav.slots"), onClick: () => navigate("/slot") },
         { title: t("nav.mines"), onClick: () => navigate("/mines") },
+        { title: t("nav.caza"), onClick: () => navigate("/caza") },
+        { title: t("nav.crash"), onClick: () => navigate("/crash") },
+        { title: t("nav.balloon"), onClick: () => navigate("/balloon") },
+        { title: t("road.title"), onClick: () => navigate("/road") },
         { title: t("nav.coinflip"), onClick: () => navigate("/coinflip") },
+        { title: es ? "Duelos 1v1" : "1v1 Duels", onClick: () => navigate("/duel") },
         { title: t("nav.upgrade"), onClick: () => navigate("/upgrade") },
       ],
     },

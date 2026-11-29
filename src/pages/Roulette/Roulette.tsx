@@ -102,7 +102,7 @@ const Roulette = () => {
       if (spinning) return;
       const chip = chipOverride ?? selectedChip;
       if (totalBet + chip > 25000) {
-        toast.warn(es ? "Apuesta máxima total: $25,000" : "Max total bet: $25,000", { theme: "dark" });
+        toast.warn(es ? "Apuesta máxima total: $25.000" : "Max total bet: $25,000", { theme: "dark" });
         return;
       }
       const key = betKey(spec);
@@ -126,7 +126,7 @@ const Roulette = () => {
     if (spinning) return;
     const cost = nums.length * selectedChip;
     if (totalBet + cost > 25000) {
-      toast.warn(es ? "Supera el máximo de $25,000" : "Exceeds $25,000 max", { theme: "dark" });
+      toast.warn(es ? "Supera el máximo de $25.000" : "Exceeds $25,000 max", { theme: "dark" });
       return;
     }
     sound.play("chip");
@@ -161,7 +161,7 @@ const Roulette = () => {
   const handleDouble = () => {
     if (spinning || betsList.length === 0) return;
     if (totalBet * 2 > 25000) {
-      toast.warn(es ? "Supera el máximo de $25,000" : "Exceeds $25,000 max", { theme: "dark" });
+      toast.warn(es ? "Supera el máximo de $25.000" : "Exceeds $25,000 max", { theme: "dark" });
       return;
     }
     sound.play("chip");

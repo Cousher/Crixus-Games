@@ -17,7 +17,7 @@ const PrivacyPolicy = () => {
 
   const heading = es ? "Política de Privacidad" : "Privacy Policy";
   const subtitle = es ? "Crixus Games · Casino Social" : "Crixus Games · Social Casino";
-  const updated = es ? "Última actualización: 14/06/2026" : "Last Updated: 06/14/2026";
+  const updated = es ? "Última actualización: 29/11/2026" : "Last updated: 11/29/2026";
 
   const sections: PolicySection[] = es
     ? [
@@ -25,14 +25,19 @@ const PrivacyPolicy = () => {
           title: "1. Información que recopilamos",
           content: [
             {
-              title: "1.1 Información Personal",
+              title: "1.1 Datos de Cuenta",
               content:
-                "No recopilamos información que te identifique personalmente, como nombres reales, domicilios o datos bancarios, ya que Crixus Games es un casino social que no involucra transacciones con dinero real.",
+                "Al registrarte recopilamos tu correo electrónico (o perfil verificado de Google), tu nombre de usuario y tu foto de perfil opcional para gestionar tu acceso a la plataforma.",
             },
             {
-              title: "1.2 Datos de Juego",
+              title: "1.2 Alias Opcional Privado",
               content:
-                "Podemos recopilar y almacenar datos relacionados con tu actividad dentro de la plataforma (estadísticas, partidas, inventario virtual y progreso de nivel) para mejorar tu experiencia.",
+                "Si elegís cargar un alias bancario o de billetera virtual (CBU/CVU) en tu perfil, ese dato es estrictamente opcional, se almacena en privado solo para tu cuenta y nunca es visible para otros jugadores. Podés editarlo o eliminarlo en cualquier momento.",
+            },
+            {
+              title: "1.3 Datos de Juego",
+              content:
+                "Almacenamos estadísticas, historial de partidas, inventario virtual, nivel, misiones y clasificaciones para ofrecerte la experiencia completa de casino social con fichas virtuales.",
             },
           ],
         },
@@ -40,36 +45,36 @@ const PrivacyPolicy = () => {
           title: "2. Uso de la información",
           content: [
             {
-              title: "2.1 Optimización",
+              title: "2.1 Operación y Seguridad",
               content:
-                "Usamos los datos de juego para optimizar el rendimiento, balancear las funciones, prevenir abusos y resolver incidentes técnicos.",
+                "Usamos estos datos para autenticar tu sesión, balancear el sistema, prevenir fraudes o multicuentas y resolver incidentes técnicos.",
             },
             {
               title: "2.2 Comunicación",
               content:
-                "Si nos proporcionás un correo electrónico de forma voluntaria, podemos utilizarlo únicamente para avisos importantes de cuenta o responder tus consultas.",
+                "Utilizamos tu correo electrónico únicamente para avisos importantes de cuenta o para responder tus consultas de soporte.",
             },
           ],
         },
         {
           title: "3. Seguridad de los datos",
           content:
-            "Aplicamos medidas técnicas y organizativas razonables (cifrado en tránsito, tokens de sesión y verificación Provably Fair) para proteger la información almacenada y prevenir accesos no autorizados.",
+            "Aplicamos medidas técnicas y organizativas razonables —cifrado en tránsito (HTTPS), contraseñas hasheadas, cookies HttpOnly y verificación Provably Fair SHA-256— para proteger tu información contra accesos no autorizados.",
         },
         {
           title: "4. Servicios de terceros",
           content:
-            "Crixus Games puede utilizar proveedores de infraestructura, alojamiento o analítica técnica. Cada servicio externo se rige por su propia política de privacidad.",
+            "Crixus Games puede utilizar proveedores externos de alojamiento, autenticación con Google o analítica técnica. Cada proveedor externo se rige por su propia política de privacidad.",
         },
         {
-          title: "5. Cambios en esta política",
+          title: "5. Tus derechos y cambios en esta política",
           content:
-            "Esta política puede actualizarse periódicamente para reflejar mejoras o cambios legales. La fecha de vigencia siempre se mostrará en el encabezado de esta página.",
+            "Podés actualizar tus datos, eliminar tu alias opcional desde el perfil o solicitar la baja de tu cuenta escribiendo a soporte@crixus.com.ar. La fecha de vigencia de cualquier actualización siempre figurará en el encabezado de esta página.",
         },
         {
           title: "6. Contacto",
           content:
-            "Si tenés preguntas o solicitudes sobre esta Política de Privacidad, podés escribirnos directamente a nuestro equipo de soporte.",
+            "Si tenés preguntas o solicitudes sobre esta Política de Privacidad, escribinos directamente a nuestro equipo de soporte.",
         },
       ]
     : [
@@ -77,14 +82,19 @@ const PrivacyPolicy = () => {
           title: "1. Information We Collect",
           content: [
             {
-              title: "1.1 Personal Information",
+              title: "1.1 Account Information",
               content:
-                "We do not collect personally identifiable information such as real names, street addresses, or banking details, as Crixus Games is a social casino that involves no real-money transactions.",
+                "When you register, we collect your email address (or verified Google profile), chosen username, and optional avatar to manage your access to the platform.",
             },
             {
-              title: "1.2 Gameplay Data",
+              title: "1.2 Optional Private Transfer Alias",
               content:
-                "We may collect and store gameplay-related data—including statistics, rounds, virtual inventory, and level progression—to enhance your experience and improve our services.",
+                "If you choose to save a bank or e-wallet transfer alias (CBU/CVU) in your profile, it is strictly optional, kept private to your account, and never exposed to other players. You may edit or clear it at any time.",
+            },
+            {
+              title: "1.3 Gameplay Data",
+              content:
+                "We store gameplay statistics, round history, virtual inventory, level progression, missions, and leaderboard rankings to deliver our virtual-chip social casino experience.",
             },
           ],
         },
@@ -92,36 +102,36 @@ const PrivacyPolicy = () => {
           title: "2. Use of Information",
           content: [
             {
-              title: "2.1 Gameplay Optimization",
+              title: "2.1 Operations & Security",
               content:
-                "We use collected gameplay data to optimize performance, deliver better features, prevent abuse, and troubleshoot technical issues.",
+                "We use this data to authenticate sessions, keep gameplay fair, prevent abuse or multi-accounting, and troubleshoot technical issues.",
             },
             {
               title: "2.2 Communication",
               content:
-                "If you voluntarily provide an email address, we may use it strictly for important account notices or to respond to your support inquiries.",
+                "We use your email strictly for important account notices or to reply to your support requests.",
             },
           ],
         },
         {
           title: "3. Data Security",
           content:
-            "We take reasonable technical and organizational measures—including encrypted transport, secure session tokens, and Provably Fair verification—to safeguard stored data from unauthorized access.",
+            "We apply industry-standard safeguards—HTTPS encryption in transit, hashed passwords, HttpOnly session cookies, and SHA-256 Provably Fair verification—to protect stored data from unauthorized access.",
         },
         {
           title: "4. Third-Party Services",
           content:
-            "Crixus Games may utilize third-party hosting, infrastructure, or analytics providers. Those services operate under their own privacy policies.",
+            "Crixus Games may use third-party hosting, Google authentication, or analytics providers. Each external service operates under its own privacy policy.",
         },
         {
-          title: "5. Changes to Privacy Policy",
+          title: "5. Your Rights & Policy Updates",
           content:
-            "This policy may be updated periodically. Any updates will be published on this page with an updated revision date at the top.",
+            "You can update your profile, delete your optional transfer alias anytime, or request account removal at soporte@crixus.com.ar. Any updates to this policy will be published here with a new revision date.",
         },
         {
           title: "6. Contact Us",
           content:
-            "If you have any questions or concerns regarding this Privacy Policy, reach out to our support team anytime.",
+            "If you have any questions or requests regarding this Privacy Policy, reach out to our support team anytime.",
         },
       ];
 
@@ -209,7 +219,7 @@ const PrivacyPolicy = () => {
         <footer className="mt-8 pt-6 border-t border-[#d4af37]/20 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <p className="text-xs sm:text-sm text-[#b9a77a] leading-relaxed">
             {es
-              ? "Al utilizar Crixus Games, aceptás los términos descritos en esta Política de Privacidad."
+              ? "Al usar Crixus Games, aceptás los términos descritos en esta Política de Privacidad."
               : "By using Crixus Games, you agree to the terms outlined in this Privacy Policy."}
           </p>
 

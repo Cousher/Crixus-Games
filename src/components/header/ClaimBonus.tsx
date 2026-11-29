@@ -63,7 +63,7 @@ const ClaimBonus: React.FC<IBonus> = ({ bonusDate, userData, compact = false }) 
             coinRainEmitter.trigger(40);
             toogleUserFlow(false);
             setBonusAvailable(false);
-            toast.success(`+ $${res.value}`, { theme: "dark" });
+            toast.success(`+$${res.value.toLocaleString(es ? "es-AR" : "en-US")}`, { theme: "dark" });
             toogleUserData({
                 ...userData,
                 nextBonus: res.nextBonus,
@@ -95,7 +95,9 @@ const ClaimBonus: React.FC<IBonus> = ({ bonusDate, userData, compact = false }) 
                         ? balanceCapTooltip
                         : bonusAvailable
                         ? t("nav.claimBonus")
-                        : t("rewards.daily")
+                        : es
+                        ? "Próximo bono de rescate"
+                        : "Next rescue bonus"
                 }
                 className={`shrink-0 inline-flex items-center gap-1.5 h-9 px-3 rounded-full border text-xs font-black uppercase tracking-wider transition-colors whitespace-nowrap ${
                     canClaim

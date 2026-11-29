@@ -1,3 +1,5 @@
+import { useTranslation } from "react-i18next";
+
 interface QuantityButtonProps {
     quantity: number;
     setQuantity: (quantity: number) => void;
@@ -5,6 +7,8 @@ interface QuantityButtonProps {
 }
 
 const QuantityButton: React.FC<QuantityButtonProps> = ({ quantity, setQuantity, disabled }) => {
+    const { i18n } = useTranslation();
+    const es = (i18n.language || "es").startsWith("es");
     const handleIncrement = () => {
         if (quantity < 5 && !disabled) {
             setQuantity(quantity + 1);
@@ -27,7 +31,7 @@ const QuantityButton: React.FC<QuantityButtonProps> = ({ quantity, setQuantity, 
                 className={btnBase}
                 onClick={handleDecrement}
                 disabled={disabled || quantity <= 1}
-                aria-label="Disminuir cantidad"
+                aria-label={es ? "Disminuir cantidad" : "Decrease quantity"}
             >
                 −
             </button>
@@ -39,7 +43,7 @@ const QuantityButton: React.FC<QuantityButtonProps> = ({ quantity, setQuantity, 
                 className={btnBase}
                 onClick={handleIncrement}
                 disabled={disabled || quantity >= 5}
-                aria-label="Aumentar cantidad"
+                aria-label={es ? "Aumentar cantidad" : "Increase quantity"}
             >
                 +
             </button>

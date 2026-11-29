@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import UserContext from "../../UserContext";
+import i18n from "../../i18n";
 import FriendButton from "./FriendButton";
 import * as UserServices from "../../services/users/UserServices";
 
@@ -12,8 +13,9 @@ const renderWithUser = (ui: React.ReactNode, ctx: any) =>
 
 const loggedIn = { isLogged: true, toogleUserFlow: vi.fn() };
 
-beforeEach(() => {
+beforeEach(async () => {
   vi.clearAllMocks();
+  await i18n.changeLanguage("es");
 });
 
 describe("FriendButton", () => {
@@ -34,21 +36,26 @@ describe("FriendButton", () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it("shows Add Friend and sends a request on click", async () => {
+  it("shows localized Add Friend (ES) and sends a request on click", async () => {
     vi.mocked(UserServices.getFriendStatus).mockResolvedValue({ status: "none" });
     vi.mocked(UserServices.sendFriendRequest).mockResolvedValue({});
 
     renderWithUser(<FriendButton profileId="abc" isSameUser={false} />, loggedIn);
 
-    const btn = await screen.findByText("Add Friend");
+    const btn = await screen.findByText("Agregar amigo");
     fireEvent.click(btn);
 
     expect(UserServices.sendFriendRequest).toHaveBeenCalledWith("abc");
-    expect(await screen.findByText("Request sent")).toBeInTheDocument();
+    expect(await screen.findByText("Solicitud enviada")).toBeInTheDocument();
   });
 
-  it("shows the friends state when already friends", async () => {
+  it("shows the friends state in both ES and EN", async () => {
     vi.mocked(UserServices.getFriendStatus).mockResolvedValue({ status: "friends" });
+    const { unmount } = renderWithUser(<FriendButton profileId="abc" isSameUser={false} />, loggedIn);
+    expect(await screen.findByText("Amigos ✓")).toBeInTheDocument();
+    unmount();
+
+    await i18n.changeLanguage("en");
     renderWithUser(<FriendButton profileId="abc" isSameUser={false} />, loggedIn);
     expect(await screen.findByText("Friends ✓")).toBeInTheDocument();
   });
@@ -58,9 +65,9 @@ describe("FriendButton", () => {
     vi.mocked(UserServices.acceptFriendRequest).mockResolvedValue({});
     renderWithUser(<FriendButton profileId="abc" isSameUser={false} />, loggedIn);
 
-    const accept = await screen.findByText("Accept request");
+    const accept = await screen.findByText("Aceptar solicitud");
     fireEvent.click(accept);
     expect(UserServices.acceptFriendRequest).toHaveBeenCalledWith("abc");
-    expect(await screen.findByText("Friends ✓")).toBeInTheDocument();
+    expect(await screen.findByText("Amigos ✓")).toBeInTheDocument();
   });
 });

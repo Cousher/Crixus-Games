@@ -64,7 +64,7 @@ const Notifications: React.FC<NotificationsProps> = ({
         <button
           type="button"
           onClick={() => setOpenNotifications(false)}
-          aria-label="Cerrar notificaciones"
+          aria-label={es ? "Cerrar notificaciones" : "Close notifications"}
           className="w-7 h-7 p-0 rounded-full bg-[#130f0a] border border-[#3a2f1d] text-[#b9a77a] hover:text-white flex items-center justify-center cursor-pointer"
         >
           <IoMdClose className="w-3.5 h-3.5 shrink-0" />

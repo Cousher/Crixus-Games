@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { FaRegBell, FaRegBellSlash } from "react-icons/fa";
 import { IoMdExit } from "react-icons/io";
 import { BiWallet } from "react-icons/bi";
@@ -23,6 +24,8 @@ const RightContent: React.FC<RightContentProps> = ({
     setOpenNotifications,
     Logout,
 }) => {
+    const { i18n } = useTranslation();
+    const es = (i18n.language || "es").startsWith("es");
     const [hasUnreadNotifications, setHasUnreadNotifications] = useState(false);
 
     useEffect(() => {
@@ -67,7 +70,7 @@ const RightContent: React.FC<RightContentProps> = ({
             <button
                 type="button"
                 onClick={() => setOpenNotifications(!openNotifications)}
-                aria-label="Notificaciones"
+                aria-label={es ? "Notificaciones" : "Notifications"}
                 className={`relative shrink-0 w-10 h-10 p-0 rounded-full border flex items-center justify-center transition-colors ${
                     openNotifications
                         ? "bg-[#2e220a] border-[#ffd966] text-[#ffe9a8]"
@@ -100,8 +103,8 @@ const RightContent: React.FC<RightContentProps> = ({
             <button
                 type="button"
                 onClick={Logout}
-                aria-label="Cerrar sesión"
-                title="Cerrar sesión"
+                aria-label={es ? "Cerrar sesión" : "Sign Out"}
+                title={es ? "Cerrar sesión" : "Sign Out"}
                 className="hidden sm:flex shrink-0 w-10 h-10 p-0 rounded-full bg-[#17120c] border border-[#d4af37]/30 text-[#d8ccb2] hover:border-red-500/60 hover:text-red-400 hover:bg-red-950/30 items-center justify-center transition-colors"
             >
                 <IoMdExit className="w-[18px] h-[18px] shrink-0" />

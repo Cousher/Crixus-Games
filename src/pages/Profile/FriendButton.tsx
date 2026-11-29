@@ -1,4 +1,5 @@
 import { useContext, useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { toast } from "react-toastify";
 import UserContext from "../../UserContext";
 import { translateApiMessage } from "../../services/apiMessageI18n";
@@ -16,6 +17,8 @@ interface Props {
 }
 
 const FriendButton: React.FC<Props> = ({ profileId, isSameUser }) => {
+  const { i18n } = useTranslation();
+  const es = (i18n.language || "es").startsWith("es");
   const { isLogged } = useContext(UserContext);
   const [status, setStatus] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -24,7 +27,7 @@ const FriendButton: React.FC<Props> = ({ profileId, isSameUser }) => {
     try {
       const data = await getFriendStatus(profileId);
       setStatus(data.status);
-    } catch (error) {
+    } catch {
       setStatus(null);
     }
   };
@@ -57,19 +60,20 @@ const FriendButton: React.FC<Props> = ({ profileId, isSameUser }) => {
   if (status === "friends") {
     return (
       <button
+        type="button"
         className={`${baseClass} bg-[#241c12] hover:bg-red-600`}
         disabled={loading}
         onClick={() => run(() => removeFriend(profileId), "none", "Friend removed")}
       >
-        Friends ✓
+        {es ? "Amigos ✓" : "Friends ✓"}
       </button>
     );
   }
 
   if (status === "requested") {
     return (
-      <button className={`${baseClass} bg-[#241c12] cursor-default`} disabled>
-        Request sent
+      <button type="button" className={`${baseClass} bg-[#241c12] cursor-default`} disabled>
+        {es ? "Solicitud enviada" : "Request sent"}
       </button>
     );
   }
@@ -78,18 +82,20 @@ const FriendButton: React.FC<Props> = ({ profileId, isSameUser }) => {
     return (
       <div className="flex gap-2">
         <button
+          type="button"
           className={`${baseClass} bg-amber-600 hover:bg-amber-700`}
           disabled={loading}
           onClick={() => run(() => acceptFriendRequest(profileId), "friends", "Friend request accepted")}
         >
-          Accept request
+          {es ? "Aceptar solicitud" : "Accept request"}
         </button>
         <button
+          type="button"
           className={`${baseClass} bg-[#241c12] hover:bg-red-600`}
           disabled={loading}
           onClick={() => run(() => declineFriendRequest(profileId), "none", "Request declined")}
         >
-          Decline
+          {es ? "Rechazar" : "Decline"}
         </button>
       </div>
     );
@@ -97,11 +103,12 @@ const FriendButton: React.FC<Props> = ({ profileId, isSameUser }) => {
 
   return (
     <button
+      type="button"
       className={`${baseClass} bg-amber-600 hover:bg-amber-700`}
       disabled={loading}
       onClick={() => run(() => sendFriendRequest(profileId), "requested", "Friend request sent")}
     >
-      Add Friend
+      {es ? "Agregar amigo" : "Add Friend"}
     </button>
   );
 };
