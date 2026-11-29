@@ -1,9 +1,9 @@
 import { useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { FaBolt, FaCrown, FaDice, FaTrophy } from "react-icons/fa";
 import ClassicSlot from "./Slot";
 import CascadeSlot from "./CascadeSlot";
-import { Video5x3Slot, HoldWinSlot } from "./VideoAndHoldWinSlot";
+import Video5x3Slot from "./Video5x3Slot";
+import HoldWinSlot from "./HoldWinSlot";
 import sound from "../../services/sound";
 
 type MachineId = "classic" | "cascade" | "video5x3" | "holdwin";
@@ -14,29 +14,32 @@ const MACHINES: {
   nameEn: string;
   tagEs: string;
   tagEn: string;
+  rtp: string;
   badgeEs?: string;
   badgeEn?: string;
-  icon: JSX.Element;
+  thumb: string;
 }[] = [
   {
     id: "cascade",
     nameEs: "Trueno de Júpiter",
     nameEn: "Jupiter's Thunder",
-    tagEs: "Cascada 6×5 · Orbes 100×",
+    tagEs: "6×5 Cascada · Orbes 100×",
     tagEn: "6×5 Cascade · 100× Orbs",
-    badgeEs: "NUEVO",
-    badgeEn: "NEW",
-    icon: <FaBolt />,
+    rtp: "96.2%",
+    badgeEs: "AAA",
+    badgeEn: "AAA",
+    thumb: "/images/slot/jupiter_scatter.webp",
   },
   {
     id: "video5x3",
     nameEs: "Águila de Roma",
     nameEn: "Eagle of Rome",
-    tagEs: "Video 5×3 · 20 Líneas",
-    tagEn: "5×3 Video · 20 Lines",
-    badgeEs: "NUEVO",
-    badgeEn: "NEW",
-    icon: <FaCrown />,
+    tagEs: "5×3 · 20 Líneas · Wild×3",
+    tagEn: "5×3 · 20 Lines · Wild×3",
+    rtp: "96.0%",
+    badgeEs: "20L",
+    badgeEn: "20L",
+    thumb: "/images/slot/crown.webp",
   },
   {
     id: "holdwin",
@@ -44,9 +47,10 @@ const MACHINES: {
     nameEn: "Empire Gold",
     tagEs: "Hold & Win · Grand 500×",
     tagEn: "Hold & Win · Grand 500×",
+    rtp: "96.2%",
     badgeEs: "JACKPOT",
     badgeEn: "JACKPOT",
-    icon: <FaTrophy />,
+    thumb: "/images/slot/chalice.webp",
   },
   {
     id: "classic",
@@ -54,7 +58,8 @@ const MACHINES: {
     nameEn: "Colosseum Fortune",
     tagEs: "Clásico 3×3 · 5 Líneas",
     tagEn: "Classic 3×3 · 5 Lines",
-    icon: <FaDice />,
+    rtp: "96.4%",
+    thumb: "/images/slot/wild.webp",
   },
 ];
 
@@ -65,18 +70,18 @@ const SlotSalon = () => {
   const es = (i18n.language || "es").startsWith("es");
   const [searchParams, setSearchParams] = useSearchParams();
 
-  const rawParam = (searchParams.get("machine") || "classic") as MachineId;
-  const activeMachine: MachineId = VALID_IDS.has(rawParam) ? rawParam : "classic";
+  const rawParam = (searchParams.get("machine") || "cascade") as MachineId;
+  const activeMachine: MachineId = VALID_IDS.has(rawParam) ? rawParam : "cascade";
 
   const selectMachine = (id: MachineId) => {
     sound.play("chip");
-    setSearchParams(id === "classic" ? {} : { machine: id }, { replace: true });
+    setSearchParams({ machine: id }, { replace: true });
   };
 
   return (
     <div className="w-full flex flex-col items-center gap-4 px-2 sm:px-4 pb-10">
-      {/* Imperial Slot Salon Machine Selector */}
-      <div className="w-full max-w-[1160px] rounded-2xl border border-[#d4af37]/35 bg-[#120e0a]/95 p-2 sm:p-2.5 shadow-[0_12px_36px_rgba(0,0,0,0.75)]">
+      {/* AAA Imperial Slot Salon Lobby Bar */}
+      <div className="w-full max-w-[1200px] rounded-2xl border border-[#d4af37]/40 bg-gradient-to-b from-[#1a140d]/95 to-[#100c08]/95 p-2 sm:p-2.5 shadow-[0_14px_40px_rgba(0,0,0,0.82)]">
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
           {MACHINES.map((m) => {
             const active = activeMachine === m.id;
@@ -85,35 +90,43 @@ const SlotSalon = () => {
                 key={m.id}
                 type="button"
                 onClick={() => selectMachine(m.id)}
-                className={`relative flex items-center gap-2.5 px-3 py-2.5 rounded-xl border text-left transition-all cursor-pointer ${
+                className={`relative flex items-center gap-2.5 px-2.5 sm:px-3 py-2 rounded-xl border-2 text-left transition-all cursor-pointer overflow-hidden ${
                   active
-                    ? "bg-gradient-to-b from-[#33240d] to-[#1a1308] border-[#ffd966] shadow-[0_0_18px_rgba(212,175,55,0.28)]"
-                    : "bg-[#17120c] border-[#2e2418] hover:border-[#d4af37]/50"
+                    ? "bg-gradient-to-b from-[#36250c] to-[#1a1207] border-[#ffd966] shadow-[0_0_22px_rgba(212,175,55,0.32)]"
+                    : "bg-[#15100b] border-[#2e2418] hover:border-[#d4af37]/55"
                 }`}
               >
-                <span
-                  className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 text-sm ${
-                    active
-                      ? "bg-gradient-to-br from-[#ffe28a] to-[#a67e1c] text-[#1a1204]"
-                      : "bg-[#221a10] text-[#d4af37]"
+                <img
+                  src={m.thumb}
+                  alt={es ? m.nameEs : m.nameEn}
+                  width={44}
+                  height={44}
+                  decoding="async"
+                  className={`w-10 h-10 sm:w-11 sm:h-11 rounded-lg object-cover border shrink-0 ${
+                    active ? "border-[#fff2b2]" : "border-[#d4af37]/35 opacity-85"
                   }`}
-                >
-                  {m.icon}
-                </span>
+                />
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-1.5">
-                    <span className={`font-black text-xs sm:text-sm truncate ${active ? "text-[#fff3c4]" : "text-[#e5dbc4]"}`}>
+                    <span
+                      className={`font-black text-xs sm:text-sm truncate ${
+                        active ? "text-[#fff5cc]" : "text-[#e5dbc4]"
+                      }`}
+                    >
                       {es ? m.nameEs : m.nameEn}
                     </span>
                     {m.badgeEs && (
-                      <span className="hidden sm:inline-block shrink-0 px-1.5 py-[1px] rounded bg-[#d4af37] text-[#1a1204] text-[8px] font-black uppercase">
+                      <span className="hidden sm:inline-block shrink-0 px-1.5 py-[1px] rounded bg-gradient-to-r from-[#b8901f] to-[#ffe28a] text-[#1a1204] text-[8px] font-black uppercase">
                         {es ? m.badgeEs : m.badgeEn}
                       </span>
                     )}
                   </div>
-                  <p className="text-[10px] text-[#a6906a] font-semibold truncate">
+                  <p className="text-[10px] text-[#b9a77a] font-semibold truncate">
                     {es ? m.tagEs : m.tagEn}
                   </p>
+                  <span className="text-[9px] font-mono font-bold text-emerald-400/90">
+                    RTP {m.rtp}
+                  </span>
                 </div>
               </button>
             );
@@ -121,7 +134,7 @@ const SlotSalon = () => {
         </div>
       </div>
 
-      {/* Active Slot Machine Stage */}
+      {/* Active AAA Slot Machine Stage */}
       <div className="w-full">
         {activeMachine === "classic" && <ClassicSlot />}
         {activeMachine === "cascade" && <CascadeSlot />}

@@ -8,6 +8,8 @@ import sound from "../../services/sound";
 interface BigWinAlertProps {
   value: number;
   betAmount?: number;
+  gameName?: string;
+  emblemImg?: string;
   onClose?: () => void;
 }
 
@@ -23,7 +25,13 @@ const SPARKS = Array.from({ length: 16 }, (_, i) => {
   };
 });
 
-const BigWinAlert: React.FC<BigWinAlertProps> = ({ value, betAmount = 1, onClose }) => {
+const BigWinAlert: React.FC<BigWinAlertProps> = ({
+  value,
+  betAmount = 1,
+  gameName,
+  emblemImg = "/images/slot/wild.webp",
+  onClose,
+}) => {
   const { i18n } = useTranslation();
   const es = (i18n.language || "es").startsWith("es");
   const [animatedValue, setAnimatedValue] = useState(0);
@@ -153,8 +161,8 @@ const BigWinAlert: React.FC<BigWinAlertProps> = ({ value, betAmount = 1, onClose
             className="w-24 h-24 md:w-28 md:h-28 rounded-full p-1 bg-gradient-to-b from-[#fff7cc] via-[#ffd966] to-[#7a5b14] shadow-[0_0_40px_rgba(255,215,0,0.75)] -mt-16 md:-mt-20 mb-4"
           >
             <img
-              src="/images/slot/wild.webp"
-              alt="Golden Lion"
+              src={emblemImg}
+              alt="Imperial Emblem"
               className="w-full h-full rounded-full object-cover"
             />
           </motion.div>
@@ -186,7 +194,7 @@ const BigWinAlert: React.FC<BigWinAlertProps> = ({ value, betAmount = 1, onClose
 
           <div className="mt-5" onClick={(e) => e.stopPropagation()}>
             <ShareWinButton
-              gameName={es ? "Fortuna del Coliseo" : "Colosseum Slots"}
+              gameName={gameName || (es ? "Fortuna del Coliseo" : "Colosseum Slots")}
               multiplier={multiplier}
               payout={value}
             />

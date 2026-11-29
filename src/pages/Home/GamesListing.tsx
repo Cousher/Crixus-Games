@@ -26,7 +26,7 @@ const slotShortcuts = [
     { id: "cascade", to: "/slot?machine=cascade", es: "⚡ Trueno de Júpiter (6×5 Cascada)", en: "⚡ Jupiter's Thunder (6×5 Cascade)" },
     { id: "video5x3", to: "/slot?machine=video5x3", es: "🦅 Águila de Roma (5×3 · 20 Líneas)", en: "🦅 Eagle of Rome (5×3 · 20 Lines)" },
     { id: "holdwin", to: "/slot?machine=holdwin", es: "🏆 Oro del Imperio (Hold & Win 500×)", en: "🏆 Empire Gold (Hold & Win 500×)" },
-    { id: "classic", to: "/slot", es: "🎰 Fortuna del Coliseo (3×3 Clásico)", en: "🎰 Colosseum Fortune (3×3 Classic)" },
+    { id: "classic", to: "/slot?machine=classic", es: "🎰 Fortuna del Coliseo (3×3 Clásico)", en: "🎰 Colosseum Fortune (3×3 Classic)" },
 ];
 
 const badgeStyles: Record<Badge, string> = {
