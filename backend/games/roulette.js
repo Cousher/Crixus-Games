@@ -14,8 +14,9 @@ const RED_NUMBERS = new Set([
 ]);
 
 const MIN_BET = 1;
-const MAX_TOTAL_BET = 50000;
+const MAX_TOTAL_BET = 25000;
 const MAX_BETS_PER_SPIN = 64;
+const MAX_COVERED_NUMBERS = 30;
 const MAX_PAYOUT = 1000000;
 
 function getColor(num) {
@@ -181,6 +182,15 @@ async function spin(userId, rawBets, rawClientSeed, io) {
     return { status: 400, message: "Invalid bet amount" };
   }
 
+  // Block >81% table-coverage wash-betting (e.g. 35 straight bets to farm weeklyWinnings)
+  const coveredNumbers = new Set();
+  for (const b of validatedBets) {
+    for (const n of b.numbers) coveredNumbers.add(n);
+  }
+  if (coveredNumbers.size > MAX_COVERED_NUMBERS) {
+    return { status: 400, message: `Maximum ${MAX_COVERED_NUMBERS} numbers can be covered per spin` };
+  }
+
   // European roulette has 2.70% edge (1/37) -> edge-weighted 2.7 XP per $1
   const player = await chargeUser(userId, totalBet, { xpMultiplier: 2.7 });
   if (!player) {
@@ -204,7 +214,8 @@ async function spin(userId, rawBets, rawClientSeed, io) {
     const credited = await creditUser(userId, totalPayout, Math.max(0, netProfit));
     if (credited) {
       balanceAfter = credited.walletBalance;
-      if (totalPayout >= totalBet && totalBet >= MIN_MISSION_BET) {
+      // Require strictly positive net profit so Red+Black 1.0x break-even hedging can't cheese slot_win
+      if (totalPayout > totalBet && totalBet >= MIN_MISSION_BET) {
         trackMission(io, userId, "slot_win");
       }
       recordLiveWin(io, {
@@ -255,6 +266,8 @@ module.exports = {
   RED_NUMBERS,
   MIN_BET,
   MAX_TOTAL_BET,
+  MAX_PAYOUT,
+  MAX_COVERED_NUMBERS,
   getColor,
   deriveSpinNumber,
   fairnessHash,

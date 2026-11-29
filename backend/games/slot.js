@@ -3,13 +3,16 @@ const { chargeUser, creditUser } = require("../utils/economy");
 const { trackMission, MIN_MISSION_BET } = require("../utils/missions");
 const { recordLiveWin } = require("../utils/liveFeed");
 
+const MAX_BET = 5000;
+const MAX_PAYOUT = 2500000;
+
 class SlotGameController {
 
     static async spin(userId, rawBetAmount, io) {
         const betAmount = Number(rawBetAmount);
 
         // Check bet amount
-        if (!Number.isFinite(betAmount) || !Number.isInteger(betAmount) || betAmount < 1 || betAmount > 50000) {
+        if (!Number.isFinite(betAmount) || !Number.isInteger(betAmount) || betAmount < 1 || betAmount > MAX_BET) {
             throw new Error("Invalid bet amount");
         }
 
@@ -29,12 +32,12 @@ class SlotGameController {
         // Calculate wins
         const winResults = SlotGameController.calculateWins(gridState);
 
-        // Calculate total payout
+        // Calculate total payout (capped at MAX_PAYOUT to bound catastrophic exposure)
         function calculateTotalPayout(winResults) {
             let totalPayout = 0;
             if (winResults.length > 0) {
                 const totalWins = winResults.reduce((total, win) => total + win.payout, 0);
-                totalPayout = totalWins * betAmount;
+                totalPayout = Math.min(MAX_PAYOUT, Math.floor(totalWins * betAmount * 100) / 100);
             }
             return totalPayout;
         }

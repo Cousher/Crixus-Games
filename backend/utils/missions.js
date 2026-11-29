@@ -20,10 +20,15 @@ const isYesterday = (date) => {
   return dayString(date) === dayString(yesterday);
 };
 
-// Streak rewards for days 1..7 (day 7+ keeps paying the max).
-// Rebalanced to stay motivating (10x Day 1 -> Day 7) without driving hyperinflation.
+// Streak rewards for days 1..7, cycling cleanly every 7 days (Day 8 -> Day 1,
+// Day 14 -> Day 7) so players keep their lifetime streak badge while average
+// daily emission stays balanced ($1,093/day instead of $2,500/day forever).
 const STREAK_REWARDS = [250, 400, 600, 900, 1250, 1750, 2500];
-const streakReward = (day) => STREAK_REWARDS[Math.min(day, 7) - 1];
+const streakCycleDay = (day) => {
+  const n = Math.max(1, Math.floor(Number(day) || 1));
+  return ((n - 1) % STREAK_REWARDS.length) + 1;
+};
+const streakReward = (day) => STREAK_REWARDS[streakCycleDay(day) - 1];
 
 // Level-up reward: ~40% rakeback of the expected house edge required to advance
 // to `level` (100 XP = $1 expected house edge), capped at $10,000 per level.
@@ -126,6 +131,7 @@ module.exports = {
   MIN_MISSION_BET,
   dayString,
   isYesterday,
+  streakCycleDay,
   streakReward,
   levelReward,
   pendingLevelReward,

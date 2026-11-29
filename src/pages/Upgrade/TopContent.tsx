@@ -623,12 +623,21 @@ const TopContent: React.FC<Props> = ({
               </span>
             )}
             {isAtCap && !hasInvalidRarity && (
-              <span className="inline-flex items-center gap-1 px-3 py-0.5 rounded-full bg-[#2e220a]/90 border border-[#ffd966]/55 text-[11px] font-black text-[#fff2c2] text-center">
-                <FaFire className="text-amber-400" />
-                {es
-                  ? `Probabilidad máxima (${Math.round((targetCap || 0) * 100)}%)`
-                  : `Max chance (${Math.round((targetCap || 0) * 100)}%)`}
-              </span>
+              <div className="px-3 py-1.5 rounded-xl bg-[#2e220a]/95 border border-[#ffd966]/60 text-[11px] font-bold text-[#fff2c2] text-center leading-snug">
+                <span className="inline-flex items-center gap-1 font-black">
+                  <FaFire className="text-amber-400" />
+                  {es
+                    ? `Tope máximo (${Math.round((targetCap || 0) * 100)}%) alcanzado`
+                    : `Max cap (${Math.round((targetCap || 0) * 100)}%) reached`}
+                </span>
+                {selectedItems.length > 1 && (
+                  <p className="text-[10px] text-amber-200/90 mt-0.5 font-semibold">
+                    {es
+                      ? "Agregar más ítems no sube la probabilidad — quitá los sobrantes para no desperdiciarlos."
+                      : "Extra items won't increase odds — remove surplus items to avoid wasting them."}
+                  </p>
+                )}
+              </div>
             )}
 
             <div className="flex items-center gap-2 w-full">

@@ -117,7 +117,47 @@ const getDuel = async (rawCode) => {
   return { status: 200, duel };
 };
 
+const expireOverdueDuels = async (io = null, userIdFilter = null) => {
+  const filter = {
+    status: "open",
+    expiresAt: { $lte: new Date() },
+  };
+  if (userIdFilter) {
+    filter.creatorId = userIdFilter;
+  }
+
+  const overdue = await Duel.find(filter).select("_id").limit(100).lean();
+  let refundedCount = 0;
+
+  for (const row of overdue) {
+    const expired = await Duel.findOneAndUpdate(
+      { _id: row._id, status: "open", expiresAt: { $lte: new Date() } },
+      { $set: { status: "expired" } },
+      { new: true }
+    );
+    if (!expired) continue;
+
+    const updated = await User.findByIdAndUpdate(
+      expired.creatorId,
+      { $inc: { walletBalance: expired.betAmount } },
+      { new: true }
+    );
+    refundedCount++;
+
+    if (io && updated) {
+      io.to(expired.creatorId.toString()).emit("userDataUpdated", {
+        walletBalance: updated.walletBalance,
+        xp: updated.xp,
+        level: updated.level,
+      });
+    }
+  }
+
+  return refundedCount;
+};
+
 const listMyDuels = async (userId) => {
+  await expireOverdueDuels(null, userId);
   const duels = await Duel.find({
     $or: [{ creatorId: userId }, { opponentId: userId }],
   })
@@ -293,6 +333,7 @@ module.exports = {
   sanitizeCode,
   createDuel,
   getDuel,
+  expireOverdueDuels,
   listMyDuels,
   joinDuel,
   cancelDuel,

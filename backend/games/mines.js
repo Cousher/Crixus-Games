@@ -7,8 +7,8 @@ const { recordLiveWin } = require("../utils/liveFeed");
 const GRID_SIZE = 25; // 5x5
 const HOUSE_EDGE = 0.01; // 1% edge -> 99% RTP
 const MIN_BET = 1;
-const MAX_BET = 50000;
-const MAX_PAYOUT = 500000;
+const MAX_BET = 10000;
+const MAX_PAYOUT = 1000000;
 const MIN_XP_MULTIPLIER = 1.25; // blocks 1-mine 1-tile (1.03x) zero-risk XP/mission farming
 
 const payoutFor = (bet, multiplier) =>
@@ -53,7 +53,8 @@ const publicState = (game) => ({
   potentialPayout: payoutFor(game.bet, multiplierFor(game.revealed.length, game.minesCount)),
 });
 
-const startingUsers = new Set();
+// Shared per-user lock across start/reveal/cashout eliminates reveal+cashout race exploits
+const inFlightUsers = new Set();
 
 const start = async (userId, rawBetAmount, minesCount, io) => {
   const betAmount = Number(rawBetAmount);
@@ -65,11 +66,11 @@ const start = async (userId, rawBetAmount, minesCount, io) => {
   }
 
   const userKey = userId.toString();
-  if (startingUsers.has(userKey)) {
+  if (inFlightUsers.has(userKey)) {
     return { status: 400, message: "Game start already in progress" };
   }
 
-  startingUsers.add(userKey);
+  inFlightUsers.add(userKey);
   try {
     const existing = await MinesGame.findOne({ userId, active: true });
     if (existing) {
@@ -106,7 +107,7 @@ const start = async (userId, rawBetAmount, minesCount, io) => {
 
     return { status: 200, game: publicState(game) };
   } finally {
-    startingUsers.delete(userKey);
+    inFlightUsers.delete(userKey);
   }
 };
 
@@ -116,51 +117,73 @@ const reveal = async (userId, tileIndex, io) => {
     return { status: 400, message: "Invalid tile" };
   }
 
-  // atomic push: the (active, not-yet-revealed) condition prevents a double
-  // reveal of the same tile from concurrent requests
-  const game = await MinesGame.findOneAndUpdate(
-    { userId, active: true, revealed: { $ne: tileIndex } },
-    { $push: { revealed: tileIndex } },
-    { new: true }
-  );
-
-  if (!game) {
-    return { status: 400, message: "No active game or tile already revealed" };
+  const userKey = userId.toString();
+  if (inFlightUsers.has(userKey)) {
+    return { status: 400, message: "Action already in progress" };
   }
 
-  // hit a mine: round over, stake lost -> award edge-weighted XP (1 XP/$1)
-  if (game.mines.includes(tileIndex)) {
-    game.active = false;
-    await game.save();
-    const xpUser = await awardUserXp(userId, game.bet * 1);
-    if (xpUser) {
-      io.to(userId.toString()).emit("userDataUpdated", {
-        walletBalance: xpUser.walletBalance,
-        xp: xpUser.xp,
-        level: xpUser.level,
-      });
+  inFlightUsers.add(userKey);
+  try {
+    const current = await MinesGame.findOne({ userId, active: true });
+    if (!current || current.revealed.includes(tileIndex)) {
+      return { status: 400, message: "No active game or tile already revealed" };
     }
-    return {
-      status: 200,
-      result: "boom",
-      tileIndex,
-      mines: game.mines,
-      serverSeed: game.serverSeed,
-      hash: game.hash,
-    };
+
+    // Check mine hit BEFORE mutating revealed so a bomb tile can NEVER exist in
+    // `revealed` while `active: true` (blocks reveal + cashout race condition).
+    if (current.mines.includes(tileIndex)) {
+      const closed = await MinesGame.findOneAndUpdate(
+        { _id: current._id, active: true, revealed: { $ne: tileIndex } },
+        { $set: { active: false }, $push: { revealed: tileIndex } },
+        { new: true }
+      );
+      if (!closed) {
+        return { status: 400, message: "No active game or tile already revealed" };
+      }
+
+      const xpUser = await awardUserXp(userId, closed.bet * 1);
+      if (xpUser) {
+        io.to(userId.toString()).emit("userDataUpdated", {
+          walletBalance: xpUser.walletBalance,
+          xp: xpUser.xp,
+          level: xpUser.level,
+        });
+      }
+      return {
+        status: 200,
+        result: "boom",
+        tileIndex,
+        mines: closed.mines,
+        serverSeed: closed.serverSeed,
+        hash: closed.hash,
+      };
+    }
+
+    // Safe tile: atomically push while verifying active + not yet revealed
+    const game = await MinesGame.findOneAndUpdate(
+      { _id: current._id, active: true, revealed: { $ne: tileIndex } },
+      { $push: { revealed: tileIndex } },
+      { new: true }
+    );
+
+    if (!game) {
+      return { status: 400, message: "No active game or tile already revealed" };
+    }
+
+    const safeTiles = GRID_SIZE - game.minesCount;
+
+    // revealed every safe tile: automatic cashout at the max multiplier
+    if (game.revealed.length >= safeTiles) {
+      return await settleCashout(userId, io, game);
+    }
+
+    return { status: 200, result: "safe", tileIndex, game: publicState(game) };
+  } finally {
+    inFlightUsers.delete(userKey);
   }
-
-  const safeTiles = GRID_SIZE - game.minesCount;
-
-  // revealed every safe tile: automatic cashout at the max multiplier
-  if (game.revealed.length >= safeTiles) {
-    return cashout(userId, io, game);
-  }
-
-  return { status: 200, result: "safe", tileIndex, game: publicState(game) };
 };
 
-const cashout = async (userId, io, preloadedGame = null) => {
+const settleCashout = async (userId, io, preloadedGame = null) => {
   // atomically close the round so a duplicate cashout can't pay twice
   const game =
     preloadedGame && preloadedGame.active
@@ -218,6 +241,19 @@ const cashout = async (userId, io, preloadedGame = null) => {
     serverSeed: game.serverSeed,
     hash: game.hash,
   };
+};
+
+const cashout = async (userId, io, preloadedGame = null) => {
+  const userKey = userId.toString();
+  if (inFlightUsers.has(userKey)) {
+    return { status: 400, message: "Action already in progress" };
+  }
+  inFlightUsers.add(userKey);
+  try {
+    return await settleCashout(userId, io, preloadedGame);
+  } finally {
+    inFlightUsers.delete(userKey);
+  }
 };
 
 const activeGame = async (userId) => {

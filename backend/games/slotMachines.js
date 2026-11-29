@@ -4,8 +4,8 @@ const { trackMission, MIN_MISSION_BET } = require("../utils/missions");
 const { recordLiveWin } = require("../utils/liveFeed");
 
 const MIN_BET = 1;
-const MAX_BET = 50000;
-const MAX_PAYOUT = 1000000;
+const MAX_BET = 5000;
+const MAX_PAYOUT = 2500000;
 
 const round2 = (n) => Math.floor(n * 100) / 100;
 
@@ -69,17 +69,17 @@ const CASCADE_WEIGHTS = [
   { key: "orb", weight: 3.2 },      // Lightning Multiplier Orb
 ];
 
-// Payout multipliers per symbol for 8-9, 10-11, and 12+ anywhere on the 6x5 grid (~96.2% RTP)
+// Payout multipliers per symbol for 8-9, 10-11, and 12+ anywhere on the 6x5 grid (calibrated ~96.2% RTP)
 const CASCADE_PAYOUTS = {
-  crown:     [7.0,  17.5, 48.0],
-  hourglass: [4.1,  10.4, 29.0],
-  ring:      [2.8,  7.0,  18.5],
-  chalice:   [1.92, 4.6,  11.5],
-  ruby:      [1.15, 2.9,  7.2],
-  emerald:   [0.92, 2.3,  5.6],
-  sapphire:  [0.75, 1.85, 4.35],
-  amethyst:  [0.64, 1.55, 3.65],
-  topaz:     [0.52, 1.32, 3.0],
+  crown:     [7.2,  18.0, 49.5],
+  hourglass: [4.25, 10.65, 29.8],
+  ring:      [2.9,  7.2,  19.0],
+  chalice:   [1.98, 4.75, 11.8],
+  ruby:      [1.18, 2.96, 7.4],
+  emerald:   [0.95, 2.36, 5.75],
+  sapphire:  [0.77, 1.92, 4.48],
+  amethyst:  [0.66, 1.6,  3.75],
+  topaz:     [0.53, 1.36, 3.1],
 };
 
 const ORB_VALUES = [
@@ -299,16 +299,16 @@ const VIDEO_WEIGHTS = [
   { key: "scatter", weight: 4.2 }, // Colosseum Scatter (3+ -> 8 Free Spins at 2x)
 ];
 
-// Multipliers of TOTAL bet for [3-of-a-kind, 4-of-a-kind, 5-of-a-kind] per payline (~96.2% RTP)
+// Multipliers of TOTAL bet for [3-of-a-kind, 4-of-a-kind, 5-of-a-kind] per payline (calibrated ~96.1% RTP)
 const VIDEO_PAYOUTS = {
-  wild:     [1.6,  5.2,  26.0],
-  caesar:   [0.95, 2.95, 14.0],
-  helm:     [0.62, 1.88, 7.5],
-  gladius:  [0.46, 1.38, 4.9],
-  shield:   [0.33, 0.95, 3.25],
-  emerald:  [0.23, 0.62, 2.05],
-  sapphire: [0.18, 0.49, 1.48],
-  ruby:     [0.13, 0.36, 1.06],
+  wild:     [1.64, 5.35, 26.8],
+  caesar:   [0.97, 3.02, 14.35],
+  helm:     [0.63, 1.93, 7.7],
+  gladius:  [0.47, 1.4,  5.05],
+  shield:   [0.34, 0.97, 3.3],
+  emerald:  [0.24, 0.63, 2.1],
+  sapphire: [0.19, 0.5,  1.52],
+  ruby:     [0.14, 0.37, 1.09],
 };
 
 function evaluateVideoGrid(rawGrid, winMultiplier = 1) {
@@ -449,13 +449,13 @@ const HOLDWIN_WEIGHTS = [
 ];
 
 const HOLDWIN_PAYOUTS = {
-  wild:     [2.1,  7.0,  34.0],
-  caesar:   [1.25, 3.8,  17.0],
-  helm:     [0.84, 2.4,  9.5],
-  gladius:  [0.58, 1.68, 6.0],
-  emerald:  [0.36, 1.02, 3.2],
-  sapphire: [0.29, 0.72, 2.15],
-  ruby:     [0.19, 0.48, 1.45],
+  wild:     [2.6,  8.7,  42.0],
+  caesar:   [1.55, 4.7,  21.0],
+  helm:     [1.04, 3.0,  11.8],
+  gladius:  [0.72, 2.08, 7.45],
+  emerald:  [0.45, 1.26, 4.0],
+  sapphire: [0.36, 0.9,  2.68],
+  ruby:     [0.24, 0.6,  1.8],
 };
 
 const COIN_PRIZES = [
@@ -544,7 +544,7 @@ function playHoldWin(rng, betAmount) {
       respins--;
       const newIndices = [];
 
-      // Each empty cell has ~7.5% chance to lock a new Golden Coin on each respin
+      // Each empty cell has 7.5% chance to lock a new Golden Coin on each respin (~96.0% RTP)
       for (let i = 0; i < 15; i++) {
         if (!locked[i] && rng.nextFloat() < 0.075) {
           locked[i] = drawCoinValue(rng);
@@ -679,6 +679,9 @@ async function spinMachine(userId, machine, rawBetAmount, rawClientSeed, io) {
 }
 
 module.exports = {
+  MIN_BET,
+  MAX_BET,
+  MAX_PAYOUT,
   CASCADE_COLS,
   CASCADE_ROWS,
   CASCADE_PAYOUTS,

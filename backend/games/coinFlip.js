@@ -17,6 +17,7 @@ const coinFlip = (io) => {
   let gameState = freshState();
   // bets are only accepted in the window between flips
   let bettingOpen = true;
+  let roundId = 1;
   const pendingBets = new Set();
 
   io.on("connection", (socket) => {
@@ -43,10 +44,24 @@ const coinFlip = (io) => {
       }
 
       pendingBets.add(userId);
+      const betRoundId = roundId;
       try {
         // atomically take the stake from the real balance (edge-weighted XP: 2.5 XP/$1)
         const updatedUser = await chargeUser(userId, bet, { xpMultiplier: 2.5 });
         if (!updatedUser) return; // insufficient funds
+
+        // Re-check phase & roundId after async DB charge; refund if betting window closed in-flight
+        if (!bettingOpen || roundId !== betRoundId) {
+          const refunded = await creditUser(userId, bet, 0);
+          if (refunded) {
+            io.to(userId.toString()).emit("userDataUpdated", {
+              walletBalance: refunded.walletBalance,
+              xp: refunded.xp,
+              level: refunded.level,
+            });
+          }
+          return;
+        }
 
         trackMission(io, userId, "bet_total", bet);
 
@@ -122,6 +137,7 @@ const coinFlip = (io) => {
       await calculatePayout(result);
 
       gameState = freshState();
+      roundId += 1;
       io.emit("coinFlip:gameState", gameState);
       bettingOpen = true;
 

@@ -5,7 +5,11 @@ const {
   evaluatePreFlopStrength,
   computeSidePots,
 } = require("../../games/pokerHandEvaluator");
-const { shuffleDeckFair, decideBotAction } = require("../../games/pokerHoldem");
+const {
+  shuffleDeckFair,
+  decideBotAction,
+  computeHandRakePolicy,
+} = require("../../games/pokerHoldem");
 
 const c = (rank, suit) => ({ rank, suit });
 
@@ -75,5 +79,39 @@ describe("Texas Hold'em Hand Evaluator, Fair Shuffle & Side Pots", () => {
       }
     );
     expect(["check", "raise", "call", "fold"]).toContain(decision.action);
+  });
+
+  test("computeHandRakePolicy applies stronger rake on bot hands and closes 0%-rake pre-flop laundering", () => {
+    const tbl = { bigBlind: 200, pot: 4000, communityCards: [] };
+    // Pre-flop big pot (> 6 BB) now charges rake even if won by fold
+    expect(computeHandRakePolicy(tbl, true, false)).toEqual({ rate: 0.015, cap: 600 });
+    expect(computeHandRakePolicy(tbl, true, true)).toEqual({ rate: 0.03, cap: 1000 });
+    // Post-flop contested pot: 3%/3BB PvP vs 5%/6BB with bots
+    const flopTbl = { bigBlind: 200, pot: 4000, communityCards: [c(14, "s"), c(9, "h"), c(2, "d")] };
+    expect(computeHandRakePolicy(flopTbl, false, false)).toEqual({ rate: 0.03, cap: 600 });
+    expect(computeHandRakePolicy(flopTbl, false, true)).toEqual({ rate: 0.05, cap: 1200 });
+    // Small pre-flop blind steal (<= 6 BB) stays rake-free
+    const tinyTbl = { bigBlind: 200, pot: 600, communityCards: [] };
+    expect(computeHandRakePolicy(tinyTbl, true, false)).toEqual({ rate: 0, cap: 0 });
+  });
+
+  test("MDF bot defense calls down Top Pair / Overpair against huge post-flop overbets", () => {
+    const decision = decideBotAction(
+      {
+        holeCards: [c(14, "s"), c(13, "s")], // Top Pair Top Kicker on A-9-4 rainbow
+        roundBet: 0,
+        chips: 10000,
+        botMeta: { agg: 0.6, tight: 0.55 },
+      },
+      {
+        currentBet: 4000, // 4x pot overbet bluff
+        minRaise: 4000,
+        smallBlind: 100,
+        bigBlind: 200,
+        pot: 1000,
+        communityCards: [c(14, "h"), c(9, "d"), c(4, "c")],
+      }
+    );
+    expect(["call", "raise"]).toContain(decision.action);
   });
 });

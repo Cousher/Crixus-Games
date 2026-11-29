@@ -2,8 +2,8 @@ export const GRID_SIZE = 25;
 export const GRID_DIM = 5;
 export const HOUSE_EDGE = 0.01; // 1% edge -> 99% RTP (exact match with backend/games/mines.js)
 export const MIN_BET = 1;
-export const MAX_BET = 50000;
-export const MAX_PAYOUT = 500000;
+export const MAX_BET = 10000;
+export const MAX_PAYOUT = 1000000;
 export const MINES_PRESETS = [1, 3, 5, 10, 15, 20, 24];
 
 export const MINES_ASSETS = {

@@ -23,7 +23,7 @@ import { coinRainEmitter } from "../../components/CoinRain";
 import { translateApiMessage } from "../../services/apiMessageI18n";
 
 const MIN_BET = 1;
-const MAX_BET = 50000;
+const MAX_BET = 10000;
 const LANE_WIDTH = 116;
 const START_WIDTH = 120;
 const GLADIATOR_IMG = "/images/road/gladiator.webp";
@@ -348,7 +348,7 @@ const GladiatorRoad = () => {
   const maxMult = multipliers[multipliers.length - 1] || 54.4;
   const myPotentialPayout =
     myPlayer && currentStep >= 1
-      ? Math.min(500000, Math.floor(myPlayer.bet * currentMultiplier * 100) / 100)
+      ? Math.min(1000000, Math.floor(myPlayer.bet * currentMultiplier * 100) / 100)
       : myPlayer?.bet || cleanBet;
 
   const quickBets: { label: string; apply: (b: number) => number }[] = [

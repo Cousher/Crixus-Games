@@ -1,5 +1,7 @@
 const crypto = require("crypto");
+const mongoose = require("mongoose");
 const User = require("../models/User");
+const PokerSession = require("../models/PokerSession");
 const { chargeUser, creditUser, awardUserXp } = require("../utils/economy");
 const { trackMission } = require("../utils/missions");
 const { recordLiveWin } = require("../utils/liveFeed");
@@ -15,6 +17,7 @@ const HUMAN_TURN_MS = 22000;
 const SHOWDOWN_PAUSE_MS = 5200;
 const NEXT_HAND_DELAY_MS = 1800;
 const DISCONNECT_GRACE_MS = 30000;
+const MIN_PVP_OR_HIGH_STAKE_LEVEL = 5;
 
 const TABLE_PRESETS = {
   bronze: {
@@ -50,12 +53,16 @@ const TABLE_PRESETS = {
 };
 
 const GLADIATOR_BOTS = [
-  { id: "bot-spartacus", name: "Spartacus", style: "aggressive", agg: 0.72, tight: 0.42, avatar: "/images/road/gladiator.webp", level: 42 },
-  { id: "bot-aurelius", name: "M. Aurelius", style: "tight", agg: 0.56, tight: 0.62, avatar: "/images/logo-crixus-v2.webp", level: 68 },
-  { id: "bot-livia", name: "Livia", style: "balanced", agg: 0.62, tight: 0.52, avatar: "/images/logo-emblem.webp", level: 35 },
-  { id: "bot-cassius", name: "Cassius", style: "loose", agg: 0.68, tight: 0.34, avatar: "/images/slot/hakkero.webp", level: 29 },
-  { id: "bot-vespasius", name: "Vespasius", style: "tight", agg: 0.48, tight: 0.65, avatar: "/images/slot/wild.webp", level: 55 },
+  { id: "bot-spartacus", name: "Spartacus", style: "aggressive", agg: 0.72, tight: 0.44, avatar: "/images/road/gladiator.webp", level: 42 },
+  { id: "bot-aurelius", name: "M. Aurelius", style: "tight", agg: 0.58, tight: 0.58, avatar: "/images/logo-crixus-v2.webp", level: 68 },
+  { id: "bot-livia", name: "Livia", style: "balanced", agg: 0.64, tight: 0.50, avatar: "/images/logo-emblem.webp", level: 35 },
+  { id: "bot-cassius", name: "Cassius", style: "loose", agg: 0.68, tight: 0.38, avatar: "/images/slot/hakkero.webp", level: 29 },
+  { id: "bot-vespasius", name: "Vespasius", style: "tight", agg: 0.52, tight: 0.60, avatar: "/images/slot/wild.webp", level: 55 },
 ];
+
+function isDbConnected() {
+  return mongoose.connection && mongoose.connection.readyState === 1;
+}
 
 function shuffleDeckFair(serverSeed, handNumber) {
   const deck = createDeck();
@@ -78,21 +85,47 @@ function fairnessHash(serverSeed) {
 
 function hasFlushOrStraightDraw(hole, board) {
   const all = [...hole, ...board];
-  if (all.length < 5 || board.length >= 5) return false;
+  if (all.length < 5 || board.length >= 5) return { flushDraw: false, straightDraw: false };
   const suitCounts = {};
   for (const c of all) suitCounts[c.suit] = (suitCounts[c.suit] || 0) + 1;
-  if (Object.values(suitCounts).some((n) => n === 4)) return true;
+  const flushDraw = Object.values(suitCounts).some((n) => n === 4);
 
   const uniqueRanks = Array.from(new Set(all.map((c) => c.rank))).sort((a, b) => a - b);
   if (uniqueRanks.includes(14)) uniqueRanks.unshift(1);
+  let straightDraw = false;
   for (let i = 0; i <= uniqueRanks.length - 4; i++) {
-    if (uniqueRanks[i + 3] - uniqueRanks[i] <= 4) return true;
+    if (uniqueRanks[i + 3] - uniqueRanks[i] <= 4) {
+      straightDraw = true;
+      break;
+    }
   }
-  return false;
+  return { flushDraw, straightDraw };
 }
 
 /**
- * Pure smart decision function for Gladiator Bots (unit-testable).
+ * Pure rake policy helper (unit-testable):
+ * - Post-flop contested pots: 3% (cap 3 BB) pure PvP; 5% (cap 6 BB) when bots are in the hand.
+ * - Pre-flop pots > 6 BB (even won by fold): 1.5% (cap 3 BB) pure PvP; 3% (cap 5 BB) with bots.
+ * Prevents 0%-rake alt chip-dumping, free weeklyWinnings ping-pong, and pre-flop bot stealing.
+ */
+function computeHandRakePolicy(table, wonByFold, hasBotInHand) {
+  const sawFlop = table.communityCards.length >= 3;
+  if (!wonByFold && sawFlop) {
+    return hasBotInHand
+      ? { rate: 0.05, cap: table.bigBlind * 6 }
+      : { rate: 0.03, cap: table.bigBlind * 3 };
+  }
+  if (table.pot > table.bigBlind * 6) {
+    return hasBotInHand
+      ? { rate: 0.03, cap: table.bigBlind * 5 }
+      : { rate: 0.015, cap: table.bigBlind * 3 };
+  }
+  return { rate: 0, cap: 0 };
+}
+
+/**
+ * Upgraded MDF & board-texture-aware decision engine for Gladiator Bots (unit-testable).
+ * Resists overbet bullying, loose blind steals, and predictable TAG/shove exploits.
  */
 function decideBotAction(seat, table) {
   const toCall = Math.max(0, table.currentBet - seat.roundBet);
@@ -100,33 +133,84 @@ function decideBotAction(seat, table) {
   const pot = Math.max(table.bigBlind, table.pot);
   const potOdds = toCall > 0 ? toCall / (pot + toCall) : 0;
   const rng = Math.random();
+  const isPreFlop = table.communityCards.length < 3;
+  const botMeta = seat.botMeta || { agg: 0.6, tight: 0.5 };
 
   let strength = 0.35;
-  if (table.communityCards.length < 3) {
+  let isTopPairOrBetter = false;
+  let isOverpair = false;
+
+  if (isPreFlop) {
     strength = evaluatePreFlopStrength(seat.holeCards[0], seat.holeCards[1]);
   } else {
     const evalHand = evaluateBestHand([...seat.holeCards, ...table.communityCards]);
     if (evalHand) {
-      // Map category 0..9 + high kicker to 0.15..0.99
-      const catBase = [0.16, 0.44, 0.67, 0.78, 0.84, 0.88, 0.94, 0.98, 0.99, 1.0][evalHand.category] || 0.2;
-      const kickerBonus = ((evalHand.tiebreakers[0] || 7) / 14) * 0.12;
-      strength = Math.min(0.99, catBase + kickerBonus);
-      if (evalHand.category <= 1 && hasFlushOrStraightDraw(seat.holeCards, table.communityCards)) {
-        strength = Math.max(strength, 0.54);
+      const boardRanks = table.communityCards.map((c) => c.rank).sort((a, b) => b - a);
+      const topBoard = boardRanks[0] || 10;
+      const secondBoard = boardRanks[1] || 7;
+      const holeHigh = Math.max(seat.holeCards[0].rank, seat.holeCards[1].rank);
+      const holeLow = Math.min(seat.holeCards[0].rank, seat.holeCards[1].rank);
+      const pocketPair = holeHigh === holeLow;
+
+      if (evalHand.category === 0) {
+        strength = 0.16 + (holeHigh / 14) * 0.1;
+      } else if (evalHand.category === 1) {
+        const pairRank = evalHand.tiebreakers[0] || 7;
+        const kicker = evalHand.tiebreakers[1] || 7;
+        if (pocketPair && pairRank > topBoard) {
+          isOverpair = true;
+          isTopPairOrBetter = true;
+          strength = 0.74 + (pairRank / 14) * 0.06;
+        } else if (pairRank >= topBoard) {
+          isTopPairOrBetter = true;
+          strength = 0.65 + (kicker / 14) * 0.08;
+        } else if (pairRank >= secondBoard) {
+          strength = 0.54 + (kicker / 14) * 0.05;
+        } else {
+          strength = 0.43 + (kicker / 14) * 0.04;
+        }
+      } else if (evalHand.category === 2) {
+        isTopPairOrBetter = true;
+        strength = 0.82 + ((evalHand.tiebreakers[0] || 10) / 14) * 0.05;
+      } else {
+        isTopPairOrBetter = true;
+        const catBase = [0.16, 0.46, 0.82, 0.89, 0.92, 0.94, 0.97, 0.99, 0.995, 1.0][evalHand.category] || 0.9;
+        strength = Math.min(0.998, catBase + ((evalHand.tiebreakers[0] || 8) / 14) * 0.03);
+      }
+
+      if (evalHand.category <= 1) {
+        const { flushDraw, straightDraw } = hasFlushOrStraightDraw(seat.holeCards, table.communityCards);
+        if (flushDraw && straightDraw) {
+          strength = Math.max(strength, 0.67);
+          isTopPairOrBetter = true;
+        } else if (flushDraw || straightDraw) {
+          strength = Math.max(strength, 0.57);
+        }
       }
     }
   }
 
-  const botMeta = seat.botMeta || { agg: 0.58, tight: 0.5 };
-  // Noise gives natural human-like variance without playing erratically
-  const effective = strength + (rng - 0.5) * 0.14 + (0.5 - botMeta.tight) * 0.12;
+  // Tighter noise band so bots don't spew or over-fold randomly
+  const effective = strength + (rng - 0.5) * 0.1 + (0.5 - botMeta.tight) * 0.08;
 
+  // --- CHECKED TO (first to act or checked around) ---
   if (canCheck) {
-    // Value bet or occasional semi-bluff when checked to
-    if (effective > 0.66 || (effective > 0.42 && rng < botMeta.agg * 0.28)) {
+    // Slow-play / check-raise trap 24% of the time with post-flop monsters to punish aggressive humans
+    if (!isPreFlop && effective >= 0.84 && rng < 0.24) {
+      return { action: "check" };
+    }
+    const betThreshold = isPreFlop ? 0.54 : 0.62;
+    if (effective > betThreshold || (effective > 0.39 && rng < botMeta.agg * 0.26)) {
+      const sizingMult = isPreFlop ? 2.5 + rng * 1.2 : 0.5 + rng * 0.35;
+      const rawTarget = isPreFlop
+        ? table.bigBlind * sizingMult
+        : pot * sizingMult;
       const targetRaise = Math.min(
         seat.roundBet + seat.chips,
-        Math.max(table.currentBet + table.minRaise, Math.round((pot * (0.45 + rng * 0.4)) / table.smallBlind) * table.smallBlind)
+        Math.max(
+          table.currentBet + table.minRaise,
+          Math.round(rawTarget / table.smallBlind) * table.smallBlind
+        )
       );
       if (targetRaise > table.currentBet && targetRaise >= table.currentBet + table.minRaise) {
         return { action: "raise", amount: targetRaise };
@@ -135,29 +219,61 @@ function decideBotAction(seat, table) {
     return { action: "check" };
   }
 
-  // Facing a bet
-  const callStackRatio = toCall / Math.max(1, seat.chips);
+  // --- FACING A BET OR RAISE ---
+  const isHugeOverbet = isPreFlop
+    ? toCall >= table.bigBlind * 6 || toCall >= pot * 1.35
+    : toCall >= pot * 1.1;
 
-  // Monster hand -> raise or jam
-  if (effective > 0.82 && seat.chips > toCall + table.minRaise && rng < 0.62) {
-    const raiseSize = Math.min(
-      seat.roundBet + seat.chips,
-      Math.max(
-        table.currentBet + table.minRaise,
-        table.currentBet + Math.round((pot * (0.55 + rng * 0.5)) / table.smallBlind) * table.smallBlind
-      )
-    );
-    return { action: "raise", amount: raiseSize };
+  // 1. Value 3-bet / check-raise with strong hands + balanced 3-bet bluffs pre-flop
+  const raiseThresh = isPreFlop ? 0.69 : 0.78;
+  const shouldBluff3Bet = isPreFlop && !isHugeOverbet && toCall <= table.bigBlind * 4 && effective >= 0.44 && rng < 0.13;
+  if ((effective >= raiseThresh && rng < 0.72) || shouldBluff3Bet) {
+    if (seat.chips > toCall + table.minRaise) {
+      const raiseSize = Math.min(
+        seat.roundBet + seat.chips,
+        Math.max(
+          table.currentBet + table.minRaise,
+          table.currentBet + Math.round((pot * (0.65 + rng * 0.55)) / table.smallBlind) * table.smallBlind
+        )
+      );
+      return { action: "raise", amount: raiseSize };
+    }
+    // Jam when committed with strong hands
+    if (effective >= raiseThresh) {
+      return { action: "call" };
+    }
   }
 
-  // Strong/playable vs pot odds -> call
-  const callThreshold = Math.min(0.76, potOdds * 0.85 + 0.22 + (callStackRatio > 0.45 ? 0.12 : 0));
+  // 2. MDF Anti-Overbet Defense: do NOT auto-fold Top Pair / Overpairs / strong broadways to polarized overbets!
+  if (isHugeOverbet) {
+    if (isPreFlop) {
+      // Snap-call strong pairs (77+), AJ+, KQ+ and balanced suited aces against pre-flop overbets/shoves
+      if (strength >= 0.56 || (strength >= 0.49 && rng < 0.42)) {
+        return { action: "call" };
+      }
+      return { action: "fold" };
+    }
+    // Post-flop facing >1.1x pot overbet: defend Top Pair+, Overpairs, Two Pair+, and strong combo draws
+    if (isTopPairOrBetter || isOverpair || effective >= 0.60) {
+      return { action: "call" };
+    }
+    if (effective >= 0.53 && rng < 0.35) {
+      return { action: "call" };
+    }
+    return { action: "fold" };
+  }
+
+  // 3. Standard bet sizing: disciplined pot-odds defense
+  const callThreshold = isPreFlop
+    ? Math.min(0.56, potOdds * 0.72 + 0.17)
+    : Math.min(0.60, potOdds * 0.76 + 0.18);
+
   if (effective >= callThreshold) {
     return { action: "call" };
   }
 
-  // Occasional brave bluff-call or fold
-  if (toCall <= table.bigBlind && effective > 0.28 && rng < 0.35) {
+  // Cheap blind defense (<= 1 BB)
+  if (toCall <= table.bigBlind && effective > 0.27 && rng < 0.42) {
     return { action: "call" };
   }
 
@@ -165,7 +281,7 @@ function decideBotAction(seat, table) {
 }
 
 /**
- * Live 6-Max No-Limit Texas Hold'em Arena + Instant Gladiator Bots.
+ * Live 6-Max No-Limit Texas Hold'em Arena + Upgraded Gladiator Bots + MongoDB Escrow.
  */
 function pokerHoldemGame(io, options = {}) {
   const humanTurnMs = options.humanTurnMs || HUMAN_TURN_MS;
@@ -208,6 +324,78 @@ function pokerHoldemGame(io, options = {}) {
 
   for (const preset of Object.values(TABLE_PRESETS)) {
     tables.set(preset.id, createTable(preset));
+  }
+
+  async function upsertPokerSession(userId, tableId, chips, totalBoughtIn) {
+    if (!isDbConnected()) return;
+    try {
+      await PokerSession.findOneAndUpdate(
+        { userId },
+        {
+          $set: {
+            tableId,
+            chips: Math.max(0, Math.floor(chips)),
+            totalBoughtIn: Math.max(0, Math.floor(totalBoughtIn)),
+            updatedAt: new Date(),
+          },
+        },
+        { upsert: true }
+      );
+    } catch (err) {
+      console.error("[poker] upsertPokerSession error:", err.message);
+    }
+  }
+
+  async function clearPokerSession(userId) {
+    if (!isDbConnected()) return;
+    try {
+      await PokerSession.deleteOne({ userId });
+    } catch (err) {
+      console.error("[poker] clearPokerSession error:", err.message);
+    }
+  }
+
+  function persistHumanSessions(table) {
+    if (!isDbConnected()) return;
+    for (const s of table.seats) {
+      if (!s || s.isBot) continue;
+      upsertPokerSession(s.userId, table.id, s.chips, s.totalBoughtIn).catch(() => {});
+    }
+  }
+
+  async function recoverOrphanSessions() {
+    if (!isDbConnected()) return 0;
+    let recovered = 0;
+    try {
+      const sessions = await PokerSession.find({}).lean();
+      for (const sess of sessions) {
+        const deleted = await PokerSession.findOneAndDelete({ _id: sess._id });
+        if (!deleted) continue;
+        const refund = Math.max(0, Math.floor(deleted.chips || 0));
+        if (refund > 0) {
+          await creditUser(deleted.userId, refund, 0);
+          recovered++;
+        }
+      }
+      if (recovered > 0) {
+        console.log(`[poker] Recovered ${recovered} orphaned table stack(s) to player wallets.`);
+      }
+    } catch (err) {
+      console.error("[poker] recoverOrphanSessions error:", err.message);
+    }
+    return recovered;
+  }
+
+  async function gracefulShutdown() {
+    for (const table of tables.values()) {
+      clearTimers(table);
+      for (let i = 0; i < MAX_SEATS; i++) {
+        const s = table.seats[i];
+        if (s && !s.isBot) {
+          await cashOutSeat(table, i, "server_restart");
+        }
+      }
+    }
   }
 
   function pushLog(table, textEs, textEn) {
@@ -417,6 +605,8 @@ function pokerHoldemGame(io, options = {}) {
     const netProfit = Math.max(0, refund - seat.totalBoughtIn);
 
     try {
+      // Delete persistent escrow first so crash recovery can never double-credit
+      await clearPokerSession(uid);
       if (refund > 0) {
         const updated = await creditUser(uid, refund, netProfit);
         if (updated) {
@@ -766,9 +956,13 @@ function pokerHoldemGame(io, options = {}) {
     table.turnEndsAt = 0;
 
     const contributions = [];
+    let hasBotInHand = false;
+    let totalContributed = 0;
     for (let i = 0; i < MAX_SEATS; i++) {
       const s = table.seats[i];
       if (!s || !s.inHand) continue;
+      if (s.isBot && s.handContribution > 0) hasBotInHand = true;
+      totalContributed += s.handContribution;
       contributions.push({ seatIndex: i, contributed: s.handContribution, folded: s.folded });
       if (!wonByFold && !s.folded && table.communityCards.length >= 5) {
         s.evaluatedHand = evaluateBestHand([...s.holeCards, ...table.communityCards]);
@@ -776,18 +970,19 @@ function pokerHoldemGame(io, options = {}) {
     }
 
     const sidePots = computeSidePots(contributions);
-    // "No flop, no drop": 3% house rake capped at 3 BB only on post-flop contested pots
-    const rakeEligible = !wonByFold && table.communityCards.length >= 3;
-    let remainingRakeCap = rakeEligible ? table.bigBlind * 3 : 0;
+    const { rate: rakeRate, cap: rakeCap } = computeHandRakePolicy(table, wonByFold, hasBotInHand);
+    let remainingRakeCap = rakeCap;
+    let totalRakeTaken = 0;
 
     const payoutsBySeat = new Map();
 
     for (const sp of sidePots) {
       let distributable = sp.amount;
-      if (rakeEligible && sp.eligibleSeats.length >= 2 && remainingRakeCap > 0) {
-        const rake = Math.min(remainingRakeCap, Math.floor(sp.amount * 0.03));
+      if (rakeRate > 0 && remainingRakeCap > 0 && (sp.eligibleSeats.length >= 2 || wonByFold)) {
+        const rake = Math.min(remainingRakeCap, Math.floor(sp.amount * rakeRate));
         distributable -= rake;
         remainingRakeCap -= rake;
+        totalRakeTaken += rake;
       }
 
       let potWinners = [];
@@ -846,12 +1041,22 @@ function pokerHoldemGame(io, options = {}) {
       }
     }
 
-    // Award fair XP & mission progress to humans who played post-flop
-    for (const s of table.seats) {
-      if (!s || s.isBot || !s.inHand || s.handContribution <= 0) continue;
-      if (table.communityCards.length >= 3) {
-        trackMission(io, s.userId, "bet_total", s.handContribution);
-        awardUserXp(s.userId, Math.floor(s.handContribution * 1.5)).catch(() => {});
+    // Persist updated human chip stacks to MongoDB escrow so restarts never erase winnings
+    persistHumanSessions(table);
+
+    // Award XP strictly proportional to ACTUAL rake paid (100 XP per $1 rake -> max 40% rakeback,
+    // mathematically impossible to farm +EV XP regardless of stack size!).
+    if (totalContributed > 0 && totalRakeTaken > 0) {
+      for (const s of table.seats) {
+        if (!s || s.isBot || !s.inHand || s.handContribution <= 0) continue;
+        if (table.communityCards.length >= 3) {
+          trackMission(io, s.userId, "bet_total", s.handContribution);
+        }
+        const rakeShare = totalRakeTaken * (s.handContribution / totalContributed);
+        const fairXp = Math.floor(rakeShare * 100);
+        if (fairXp > 0) {
+          awardUserXp(s.userId, fairXp).catch(() => {});
+        }
       }
     }
 
@@ -939,7 +1144,6 @@ function pokerHoldemGame(io, options = {}) {
         seatIdx = table.seats.findIndex((s) => s === null);
       }
       if (seatIdx === -1) {
-        // Prefer replacing a bot that isn't currently in a hand
         seatIdx = table.seats.findIndex((s) => s && s.isBot && (!s.inHand || table.phase === "waiting"));
         if (seatIdx !== -1) table.seats[seatIdx] = null;
       }
@@ -951,6 +1155,15 @@ function pokerHoldemGame(io, options = {}) {
       try {
         const userDoc = await User.findById(uid).select("username profilePicture level").lean();
         if (!userDoc) return reply({ ok: false, message: "User not found" });
+
+        // Anti-laundering gate: Bronze with bots is open to all; Gold/Emperor & 0-bot PvP require Level 5+
+        const userLevel = userDoc.level || 0;
+        if ((tid !== "bronze" || table.desiredBots === 0) && userLevel < MIN_PVP_OR_HIGH_STAKE_LEVEL) {
+          return reply({
+            ok: false,
+            message: `You must be at least level ${MIN_PVP_OR_HIGH_STAKE_LEVEL} for high-stake or private PvP poker tables`,
+          });
+        }
 
         // Charge buy-in atomically (NO XP on buy-in -> prevents sit/stand XP farming)
         const charged = await chargeUser(uid, buyIn, { awardXp: false });
@@ -970,7 +1183,7 @@ function pokerHoldemGame(io, options = {}) {
           userId: uid,
           username: userDoc.username,
           profilePicture: userDoc.profilePicture || "/images/logo-crixus-v2.webp",
-          level: userDoc.level || 1,
+          level: userLevel,
           isBot: false,
           botMeta: null,
           chips: buyIn,
@@ -988,6 +1201,7 @@ function pokerHoldemGame(io, options = {}) {
           disconnectedAt: null,
         };
         userSeatedTable.set(uid, tid);
+        await upsertPokerSession(uid, tid, buyIn, buyIn);
 
         io.to(uid).emit("userDataUpdated", {
           walletBalance: charged.walletBalance,
@@ -1022,6 +1236,7 @@ function pokerHoldemGame(io, options = {}) {
         if (typeof ack === "function") ack(res);
       };
       if (!uid) return reply({ ok: false, message: "Login required" });
+      if (pendingUserOps.has(uid)) return reply({ ok: false, message: "Operation in progress" });
 
       const tid = String(payload.tableId || userSeatedTable.get(uid) || "");
       const table = tables.get(tid);
@@ -1044,11 +1259,16 @@ function pokerHoldemGame(io, options = {}) {
         return reply({ ok: true, pending: true });
       }
 
-      await cashOutSeat(table, seatIdx, "stand");
-      syncBots(table);
-      broadcastTable(table);
-      io.emit("poker:lobbyState", buildLobbySummary());
-      reply({ ok: true, pending: false });
+      pendingUserOps.add(uid);
+      try {
+        await cashOutSeat(table, seatIdx, "stand");
+        syncBots(table);
+        broadcastTable(table);
+        io.emit("poker:lobbyState", buildLobbySummary());
+        reply({ ok: true, pending: false });
+      } finally {
+        pendingUserOps.delete(uid);
+      }
     });
 
     socket.on("poker:rebuy", async (payload = {}, ack) => {
@@ -1065,6 +1285,13 @@ function pokerHoldemGame(io, options = {}) {
       const seat = table.seats.find((s) => s && !s.isBot && s.userId === uid);
       if (!seat) return reply({ ok: false, message: "Not seated" });
 
+      // Block mid-hand angle-shooting (seeing AA/KK then topping up 10x deeper mid-hand)
+      const activeInHand =
+        seat.inHand && !seat.folded && ["preflop", "flop", "turn", "river"].includes(table.phase);
+      if (activeInHand) {
+        return reply({ ok: false, message: "Wait until the current hand finishes to rebuy" });
+      }
+
       const amount = Math.floor(Number(payload.amount) || 0);
       if (amount < table.bigBlind || seat.chips + amount > table.maxBuyIn) {
         return reply({ ok: false, message: "Invalid rebuy amount" });
@@ -1074,15 +1301,25 @@ function pokerHoldemGame(io, options = {}) {
       try {
         const charged = await chargeUser(uid, amount, { awardXp: false });
         if (!charged) return reply({ ok: false, message: "Insufficient balance" });
-        seat.chips += amount;
-        seat.totalBoughtIn += amount;
+
+        // Re-verify seat is still seated after async DB write
+        const liveSeat = table.seats.find((s) => s && !s.isBot && s.userId === uid);
+        if (!liveSeat) {
+          await creditUser(uid, amount, 0);
+          return reply({ ok: false, message: "Not seated" });
+        }
+
+        liveSeat.chips += amount;
+        liveSeat.totalBoughtIn += amount;
+        await upsertPokerSession(uid, table.id, liveSeat.chips, liveSeat.totalBoughtIn);
+
         io.to(uid).emit("userDataUpdated", {
           walletBalance: charged.walletBalance,
           xp: charged.xp,
           level: charged.level,
         });
         broadcastTable(table);
-        reply({ ok: true, chips: seat.chips, walletBalance: charged.walletBalance });
+        reply({ ok: true, chips: liveSeat.chips, walletBalance: charged.walletBalance });
       } finally {
         pendingUserOps.delete(uid);
       }
@@ -1096,10 +1333,17 @@ function pokerHoldemGame(io, options = {}) {
       const tid = String(payload.tableId || "");
       const table = tables.get(tid);
       if (!table) return reply({ ok: false, message: "Table not found" });
-      const seated = table.seats.some((s) => s && !s.isBot && s.userId === uid);
-      if (!seated) return reply({ ok: false, message: "Must be seated to configure bots" });
+      const seat = table.seats.find((s) => s && !s.isBot && s.userId === uid);
+      if (!seat) return reply({ ok: false, message: "Must be seated to configure bots" });
 
       const count = Math.max(0, Math.min(5, Math.floor(Number(payload.count) || 0)));
+      if (count === 0 && (seat.level || 0) < MIN_PVP_OR_HIGH_STAKE_LEVEL) {
+        return reply({
+          ok: false,
+          message: `You must be at least level ${MIN_PVP_OR_HIGH_STAKE_LEVEL} for high-stake or private PvP poker tables`,
+        });
+      }
+
       table.desiredBots = count;
       syncBots(table);
       broadcastTable(table);
@@ -1159,10 +1403,14 @@ function pokerHoldemGame(io, options = {}) {
     tables,
     buildLobbySummary,
     buildPublicTableState,
+    recoverOrphanSessions,
+    gracefulShutdown,
   };
 }
 
 module.exports = pokerHoldemGame;
 module.exports.TABLE_PRESETS = TABLE_PRESETS;
+module.exports.MIN_PVP_OR_HIGH_STAKE_LEVEL = MIN_PVP_OR_HIGH_STAKE_LEVEL;
 module.exports.shuffleDeckFair = shuffleDeckFair;
 module.exports.decideBotAction = decideBotAction;
+module.exports.computeHandRakePolicy = computeHandRakePolicy;

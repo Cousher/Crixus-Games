@@ -147,7 +147,23 @@ coinFlip(io);
 crash(io);
 roadMultiplayer(io);
 bigBassCrash(io);
-pokerHoldem(io);
+const pokerArena = pokerHoldem(io);
+
+// Recover any orphaned Poker stacks after DB connects & flush seated stacks on shutdown
+mongoose.connection.once("open", () => {
+  pokerArena.recoverOrphanSessions().catch(() => {});
+});
+const handleGracefulShutdown = async (signal) => {
+  console.log(`Received ${signal}, flushing seated poker stacks...`);
+  try {
+    await pokerArena.gracefulShutdown();
+  } catch (err) {
+    console.error("Error during graceful shutdown:", err);
+  }
+  process.exit(0);
+};
+process.once("SIGTERM", () => handleGracefulShutdown("SIGTERM"));
+process.once("SIGINT", () => handleGracefulShutdown("SIGINT"));
 
 // Start the cron jobs
 cronJobs.startCronJobs(io);

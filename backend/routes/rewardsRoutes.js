@@ -6,6 +6,7 @@ const User = require("../models/User");
 const {
   dayString,
   isYesterday,
+  streakCycleDay,
   streakReward,
   pendingLevelReward,
   ensureDailyMissions,
@@ -39,6 +40,7 @@ module.exports = (io) => {
           count: user.loginStreak,
           claimedToday,
           nextDay: nextStreakDay,
+          cycleDay: streakCycleDay(nextStreakDay),
           nextReward: streakReward(nextStreakDay),
           rewards: STREAK_REWARDS,
         },
@@ -57,8 +59,8 @@ module.exports = (io) => {
 
   // -------------------------------------------------------------------------
   // POST /rewards/streak/claim
-  // One claim per day. Claiming on consecutive days grows the streak (bigger
-  // rewards up to day 7); skipping a day resets it to day 1.
+  // One claim per day. Claiming on consecutive days grows the streak (rewards
+  // cycle Day 1 -> Day 7 -> Day 1 while preserving total streak count).
   // -------------------------------------------------------------------------
   router.post("/streak/claim", isAuthenticated, rewardsLimiter, async (req, res) => {
     try {
@@ -97,7 +99,12 @@ module.exports = (io) => {
         level: updated.level,
       });
 
-      res.json({ streak: newStreak, reward, walletBalance: updated.walletBalance });
+      res.json({
+        streak: newStreak,
+        cycleDay: streakCycleDay(newStreak),
+        reward,
+        walletBalance: updated.walletBalance,
+      });
     } catch (err) {
       console.error(err);
       res.status(500).json({ message: "Server error" });

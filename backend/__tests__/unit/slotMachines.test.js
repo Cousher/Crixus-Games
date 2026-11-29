@@ -51,4 +51,10 @@ describe("New AAA Slot Machines (Cascade 6x5, Video 5x3, Hold & Win)", () => {
     expect(triggered.holdWinBonus.steps.length).toBeGreaterThanOrEqual(3);
     expect(triggered.holdWinBonus.bonusTotalPayout).toBeGreaterThan(0);
   });
+
+  test("caps MAX_BET at $5,000 and MAX_PAYOUT at $2,500,000 so GRAND 500x never truncates", () => {
+    expect(sm.MAX_BET).toBe(5000);
+    expect(sm.MAX_PAYOUT).toBe(2500000);
+    expect(sm.MAX_BET * 500).toBeLessThanOrEqual(sm.MAX_PAYOUT);
+  });
 });

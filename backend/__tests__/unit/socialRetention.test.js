@@ -5,7 +5,10 @@ const {
   nextLeagueId,
   prevLeagueId,
   getNextWednesdayReset,
+  settleWeeklyLeagues,
 } = require("../../utils/leagues");
+const User = require("../../models/User");
+const Notification = require("../../models/Notification");
 const { generateDuelCode, sanitizeCode, MIN_BET, MAX_BET, PAYOUT_MULTIPLIER } = require("../../games/duel");
 
 describe("live win feed", () => {
@@ -69,6 +72,74 @@ describe("weekly leagues", () => {
       expect(reset.getTime()).toBeGreaterThan(d.getTime());
       expect(reset.getUTCDay()).toBe(3); // Wednesday
       expect(reset.getUTCHours()).toBe(23);
+    }
+  });
+
+  test("settleWeeklyLeagues snapshots all tiers first so a Bronze winner cannot cascade prizes", async () => {
+    const dbUsers = [
+      { _id: "u1", username: "BronzeKing", weeklyWinnings: 50000, league: "bronze", walletBalance: 1000 },
+      { _id: "u2", username: "InactiveEmp", weeklyWinnings: 0, league: "emperor", walletBalance: 1000 },
+    ];
+
+    const findSpy = jest.spyOn(User, "find").mockImplementation((query) => {
+      const matched = dbUsers.filter((u) => {
+        if (query.$or) {
+          const isBronze = !u.league || u.league === "bronze";
+          if (!isBronze) return false;
+        } else if (query.league && u.league !== query.league) {
+          return false;
+        }
+        if (query.weeklyWinnings?.$gt !== undefined && !(u.weeklyWinnings > query.weeklyWinnings.$gt)) {
+          return false;
+        }
+        if (query.weeklyWinnings?.$lte !== undefined && !(u.weeklyWinnings <= query.weeklyWinnings.$lte)) {
+          return false;
+        }
+        return true;
+      });
+      const chain = {
+        sort: () => chain,
+        select: () => chain,
+        lean: async () => matched.map((u) => ({ ...u })),
+        then: (resolve) => resolve(matched.map((u) => ({ ...u }))),
+      };
+      return chain;
+    });
+
+    const paidAmounts = [];
+    const updateByIdSpy = jest.spyOn(User, "findByIdAndUpdate").mockImplementation(async (id, update) => {
+      const target = dbUsers.find((u) => u._id === id);
+      if (target && update.$inc?.walletBalance) {
+        target.walletBalance += update.$inc.walletBalance;
+        paidAmounts.push({ id, prize: update.$inc.walletBalance });
+      }
+      return target;
+    });
+
+    const updateManySpy = jest.spyOn(User, "updateMany").mockImplementation(async (filter, update) => {
+      const ids = filter._id?.$in || [];
+      for (const u of dbUsers) {
+        if (ids.includes(u._id) && update.$set?.league) {
+          u.league = update.$set.league;
+        }
+      }
+      return { modifiedCount: ids.length };
+    });
+
+    const notifSpy = jest.spyOn(Notification, "create").mockResolvedValue({});
+
+    try {
+      await settleWeeklyLeagues(null);
+      // BronzeKing must ONLY win Bronze #1 ($1,000) and move up exactly 1 tier to Silver
+      expect(paidAmounts).toEqual([{ id: "u1", prize: 1000 }]);
+      expect(dbUsers[0].league).toBe("silver");
+      // InactiveEmp must demote exactly 1 tier to Legion (not cascade down to Bronze)
+      expect(dbUsers[1].league).toBe("legion");
+    } finally {
+      findSpy.mockRestore();
+      updateByIdSpy.mockRestore();
+      updateManySpy.mockRestore();
+      notifSpy.mockRestore();
     }
   });
 });

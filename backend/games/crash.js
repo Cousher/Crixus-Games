@@ -41,8 +41,10 @@ const crashGame = (io) => {
   const history = [];
   const pendingBets = new Set();
   let nextRoundAt = Date.now() + BETTING_WINDOW_MS;
+  let roundId = 0;
 
   const prepareRound = () => {
+    roundId += 1;
     serverSeed = crypto.randomBytes(32).toString("hex");
     seedHash = crypto.createHash("sha256").update(serverSeed).digest("hex");
     // first 8 hex chars of the seed's own hash -> 32-bit int -> crash point
@@ -103,11 +105,25 @@ const crashGame = (io) => {
       }
 
       pendingBets.add(userId);
+      const betRoundId = roundId;
       try {
         // atomically take the stake from the real balance (edge-weighted XP: 3 XP/$1)
         const updatedUser = await chargeUser(userId, bet, { xpMultiplier: 3 });
         if (!updatedUser) {
           return; // insufficient funds
+        }
+
+        // Re-check betting window & roundId after async DB write; refund cleanly if closed in-flight
+        if (!bettingOpen || roundId !== betRoundId) {
+          const refunded = await creditUser(userId, bet, 0);
+          if (refunded) {
+            io.to(userId.toString()).emit("userDataUpdated", {
+              walletBalance: refunded.walletBalance,
+              xp: refunded.xp,
+              level: refunded.level,
+            });
+          }
+          return;
         }
 
         gameState.gameBets[userId] = bet;
@@ -183,15 +199,19 @@ const crashGame = (io) => {
     if (!player || player.payout != null) return;
 
     const betAmount = gameState.gameBets[userId];
-    const payout = betAmount * multiplier;
+    const cleanMult = Math.floor(multiplier * 100) / 100;
+    const rawPayout = Math.floor(betAmount * cleanMult * 100) / 100;
+    const payout = Math.min(betAmount + MAX_PROFIT, rawPayout);
+    const effectiveMult = Math.floor((payout / betAmount) * 100) / 100;
 
     // mark as paid BEFORE the async credit so the auto-cashout loop can't
     // double-pay while the DB write is in flight
-    player.payout = multiplier;
+    player.payout = effectiveMult;
 
-    const updatedUser = await creditUser(userId, payout, payout - betAmount);
+    const netProfit = Math.max(0, Math.floor((payout - betAmount) * 100) / 100);
+    const updatedUser = await creditUser(userId, payout, netProfit);
 
-    if (multiplier >= 2 && betAmount >= 50) {
+    if (effectiveMult >= 2 && betAmount >= 50) {
       trackMission(io, userId, "crash_2x");
     }
 
@@ -199,7 +219,7 @@ const crashGame = (io) => {
       username: player.username,
       userId,
       game: "crash",
-      multiplier,
+      multiplier: effectiveMult,
       payout,
     });
 
@@ -211,7 +231,7 @@ const crashGame = (io) => {
 
     io.emit("crash:gameState", publicView(gameState));
 
-    const cashoutEvent = { userId, payout, multiplier };
+    const cashoutEvent = { userId, payout, multiplier: effectiveMult };
     if (socket) {
       socket.emit("crash:cashoutSuccess", cashoutEvent);
     } else {

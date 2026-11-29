@@ -97,7 +97,8 @@ const bigBassCrashGame = (io, options = {}) => {
     const mult = round2(multiplier);
     const halfStake = round2(player.bet / 2);
     if (halfStake <= 0) return false;
-    const payout = round2(halfStake * mult);
+    const maxAllowedPayout = Math.max(0, round2(player.bet + MAX_PROFIT - player.totalPayout));
+    const payout = Math.min(maxAllowedPayout, round2(halfStake * mult));
 
     // Mutate synchronously BEFORE async DB credit so concurrent calls can never double-pay
     player.halfCashedOut = true;
@@ -152,7 +153,8 @@ const bigBassCrashGame = (io, options = {}) => {
 
     const mult = round2(multiplier);
     const stake = player.remainingBet;
-    const payout = round2(stake * mult);
+    const maxAllowedPayout = Math.max(0, round2(player.bet + MAX_PROFIT - player.totalPayout));
+    const payout = Math.min(maxAllowedPayout, round2(stake * mult));
 
     // Mutate synchronously BEFORE async DB credit so concurrent calls can never double-pay
     player.fullCashedOut = true;
@@ -334,6 +336,7 @@ const bigBassCrashGame = (io, options = {}) => {
       }
 
       pendingBets.add(userId);
+      const betRoundId = roundId;
       try {
         if (phase !== "betting") {
           return reply({ ok: false, message: "Wait for next round" });
@@ -341,6 +344,19 @@ const bigBassCrashGame = (io, options = {}) => {
         const updatedUser = await chargeUser(userId, bet, { xpMultiplier: 3 });
         if (!updatedUser) {
           return reply({ ok: false, message: "Insufficient balance" });
+        }
+
+        // Re-check phase & roundId after async DB write; refund cleanly if betting closed in-flight
+        if (phase !== "betting" || roundId !== betRoundId) {
+          const refunded = await creditUser(userId, bet, 0);
+          if (refunded) {
+            io.to(userId).emit("userDataUpdated", {
+              walletBalance: refunded.walletBalance,
+              xp: refunded.xp,
+              level: refunded.level,
+            });
+          }
+          return reply({ ok: false, message: "Wait for next round" });
         }
 
         players.set(userId, {

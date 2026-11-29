@@ -54,8 +54,16 @@ function getNextWednesdayReset(now = new Date()) {
  * Settles all 5 leagues at weekly reset: pays top 3 active players per league,
  * promotes top active players up 1 league, and demotes 0-winnings players in
  * upper leagues down 1 tier.
+ *
+ * CRITICAL: Snapshots every league's active winners AND inactive members BEFORE
+ * applying any league promotions/demotions so a promoted Bronze winner can NEVER
+ * cascade into Silver/Gold/Legion/Emperor in the same weekly tick (and an
+ * inactive Emperor can never double-demote).
  */
 async function settleWeeklyLeagues(io = null) {
+  const snapshots = [];
+
+  // Pass 1: Read-only snapshot of all 5 leagues before mutating any league field
   for (const league of LEAGUES) {
     const leagueFilter =
       league.id === "bronze"
@@ -69,6 +77,20 @@ async function settleWeeklyLeagues(io = null) {
       .sort({ weeklyWinnings: -1, _id: 1 })
       .select("_id username weeklyWinnings league");
 
+    const inactiveIds =
+      league.order > 0
+        ? (
+            await User.find({ league: league.id, weeklyWinnings: { $lte: 0 } })
+              .select("_id")
+              .lean()
+          ).map((u) => u._id)
+        : [];
+
+    snapshots.push({ league, activePlayers, inactiveIds });
+  }
+
+  // Pass 2: Pay Top 3 prizes and apply isolated single-tier promotions/demotions
+  for (const { league, activePlayers, inactiveIds } of snapshots) {
     // 1. Pay Top 3 prizes in this league
     const topWinners = activePlayers.slice(0, league.prizes.length);
     for (let i = 0; i < topWinners.length; i++) {
@@ -101,14 +123,11 @@ async function settleWeeklyLeagues(io = null) {
       }
     }
 
-    // 2. Promote top active players to next league (except Emperor)
-    const promotedIds = [];
+    // 2. Promote top active players up 1 league (except Emperor)
     if (league.promoSlots > 0 && activePlayers.length > 0) {
       const promoteCount = Math.min(league.promoSlots, activePlayers.length);
       const nextTier = nextLeagueId(league.id);
-      for (let i = 0; i < promoteCount; i++) {
-        promotedIds.push(activePlayers[i]._id);
-      }
+      const promotedIds = activePlayers.slice(0, promoteCount).map((p) => p._id);
       if (promotedIds.length > 0) {
         await User.updateMany(
           { _id: { $in: promotedIds } },
@@ -117,11 +136,11 @@ async function settleWeeklyLeagues(io = null) {
       }
     }
 
-    // 3. Demote completely inactive players (weeklyWinnings === 0) in tiers above Bronze
-    if (league.order > 0) {
+    // 3. Demote completely inactive players (weeklyWinnings === 0) down 1 tier
+    if (league.order > 0 && inactiveIds.length > 0) {
       const lowerTier = prevLeagueId(league.id);
       await User.updateMany(
-        { league: league.id, weeklyWinnings: { $lte: 0 } },
+        { _id: { $in: inactiveIds } },
         { $set: { league: lowerTier } }
       );
     }

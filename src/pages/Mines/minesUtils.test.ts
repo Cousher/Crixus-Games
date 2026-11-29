@@ -24,7 +24,7 @@ describe("Colosseum Mines utilities", () => {
 
   it("caps payout at MAX_PAYOUT and rounds down to cents", () => {
     expect(payoutFor(100, 1.23)).toBe(123);
-    expect(payoutFor(50000, 50)).toBe(500000);
+    expect(payoutFor(10000, 200)).toBe(1000000);
   });
 
   it("computes accurate cumulative survival probability and random patterns", () => {

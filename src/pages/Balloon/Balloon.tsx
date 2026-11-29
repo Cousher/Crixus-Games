@@ -86,7 +86,7 @@ const MODES: ModeMeta[] = [
 
 const HOUSE_EDGE = 0.02;
 const MIN_BET = 1;
-const MAX_BET = 50000;
+const MAX_BET = 10000;
 const HOLD_PUMP_INTERVAL_MS = 430;
 
 const previewMultipliers = (mode: ModeKey) => {

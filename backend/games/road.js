@@ -6,8 +6,8 @@ const { recordLiveWin } = require("../utils/liveFeed");
 
 const HOUSE_EDGE = 0.02; // 2% edge -> 98% RTP across all difficulties
 const MIN_BET = 1;
-const MAX_BET = 50000;
-const MAX_PAYOUT = 500000;
+const MAX_BET = 10000;
+const MAX_PAYOUT = 1000000;
 const MIN_XP_MULTIPLIER = 1.25; // blocks Easy 1-step (1.08x) XP/mission farming
 
 const DIFFICULTIES = {

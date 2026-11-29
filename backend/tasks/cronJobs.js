@@ -1,6 +1,7 @@
 const cron = require('node-cron');
 const User = require('../models/User');
 const { settleWeeklyLeagues } = require('../utils/leagues');
+const { expireOverdueDuels } = require('../games/duel');
 
 module.exports = {
     startCronJobs: function (io) {
@@ -19,6 +20,18 @@ module.exports = {
             } catch (error) {
                 console.error('Error resetting weekly winnings:', error);
             }
-        }, { timezone: 'America/Argentina/Buenos_Aires' })
+        }, { timezone: 'America/Argentina/Buenos_Aires' });
+
+        // Sweep expired 1v1 open duels every 15 minutes so creators never lose escrowed stakes
+        cron.schedule('*/15 * * * *', async () => {
+            try {
+                const count = await expireOverdueDuels(io);
+                if (count > 0) {
+                    console.log(`Refunded ${count} expired 1v1 duel(s).`);
+                }
+            } catch (error) {
+                console.error('Error expiring overdue duels:', error);
+            }
+        });
     }
 }

@@ -201,7 +201,7 @@ const LegionReferralPanel: React.FC<LegionReferralPanelProps> = ({ onBalanceUpda
               title: es
                 ? `Amigo Nivel ${data.referrerUnlockLevel} → +$${data.referrerBonus}`
                 : `Friend Level ${data.referrerUnlockLevel} → +$${data.referrerBonus}`,
-              desc: es ? "Vos cobrás y sumás hitos" : "You earn & unlock milestones",
+              desc: es ? "Tras 48h cobrás y sumás hitos" : "After 48h you earn & unlock milestones",
             },
           ].map((s) => (
             <div

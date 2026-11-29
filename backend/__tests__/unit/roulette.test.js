@@ -61,4 +61,25 @@ describe("European Roulette engine", () => {
     expect(() => roulette.validateBet({ type: "dozen", value: 4, amount: 10 })).toThrow();
     expect(() => roulette.validateBet({ type: "hack", amount: 10 })).toThrow();
   });
+
+  test("enforces aligned MAX_TOTAL_BET ($25k), MAX_PAYOUT ($1M), and anti-wash coverage cap (<=30 numbers)", async () => {
+    expect(roulette.MAX_TOTAL_BET).toBe(25000);
+    expect(roulette.MAX_PAYOUT).toBe(1000000);
+    expect(roulette.MAX_COVERED_NUMBERS).toBe(30);
+    // Max straight-up bet pays full 36x without silent cap truncation
+    expect(roulette.MAX_TOTAL_BET * 36).toBeLessThanOrEqual(roulette.MAX_PAYOUT);
+
+    // Covering 36 numbers (red + black = 36) is rejected before charging the player
+    const res = await roulette.spin(
+      "user-test",
+      [
+        { type: "red", amount: 100 },
+        { type: "black", amount: 100 },
+      ],
+      "seed-wash-test",
+      null
+    );
+    expect(res.status).toBe(400);
+    expect(res.message).toMatch(/maximum 30 numbers/i);
+  });
 });

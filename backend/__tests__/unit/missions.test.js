@@ -25,12 +25,15 @@ describe("day boundaries (UTC-3)", () => {
 });
 
 describe("streak rewards", () => {
-  it("grows day by day and caps at day 7", () => {
+  it("grows day by day from 1 to 7 and cycles every 7 days", () => {
     for (let d = 1; d < STREAK_REWARDS.length; d++) {
       expect(streakReward(d + 1)).toBeGreaterThan(streakReward(d));
     }
+    expect(streakReward(1)).toBe(250);
     expect(streakReward(7)).toBe(2500);
-    expect(streakReward(30)).toBe(2500); // day 7+ keeps the max
+    expect(streakReward(8)).toBe(250);   // Day 8 cycles back to Day 1
+    expect(streakReward(14)).toBe(2500); // Day 14 hits Day 7 jackpot again
+    expect(streakReward(30)).toBe(400);  // Day 30 = Day 2 of cycle 5
   });
 });
 

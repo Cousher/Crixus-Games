@@ -27,13 +27,13 @@ const BET_PRESETS = [10, 25, 50, 100, 250, 500, 1000];
 const AUTO_OPTIONS = [10, 25, 50];
 
 const SYM_ART: Record<string, { img: string; labelEs: string; labelEn: string; border: string; pay5?: number }> = {
-  wild: { img: "/images/slot/wild.webp", labelEs: "León Wild", labelEn: "Lion Wild", border: "border-[#fff2b2]", pay5: 34 },
-  caesar: { img: "/images/slot/crown.webp", labelEs: "Corona César", labelEn: "Caesar Crown", border: "border-[#ffd966]/75", pay5: 17 },
-  helm: { img: "/images/slot/hakkero.webp", labelEs: "Yelmo", labelEn: "Helm", border: "border-amber-400/65", pay5: 9.5 },
-  gladius: { img: "/images/slot/yin.webp", labelEs: "Gladius", labelEn: "Gladius", border: "border-orange-400/60", pay5: 6.0 },
-  emerald: { img: "/images/slot/lily.webp", labelEs: "Esmeralda", labelEn: "Emerald", border: "border-emerald-400/60", pay5: 3.2 },
-  sapphire: { img: "/images/slot/shangai.webp", labelEs: "Zafiro", labelEn: "Sapphire", border: "border-sky-400/60", pay5: 2.15 },
-  ruby: { img: "/images/slot/red.webp", labelEs: "Rubí", labelEn: "Ruby", border: "border-red-400/60", pay5: 1.45 },
+  wild: { img: "/images/slot/wild.webp", labelEs: "León Wild", labelEn: "Lion Wild", border: "border-[#fff2b2]", pay5: 42 },
+  caesar: { img: "/images/slot/crown.webp", labelEs: "Corona César", labelEn: "Caesar Crown", border: "border-[#ffd966]/75", pay5: 21 },
+  helm: { img: "/images/slot/hakkero.webp", labelEs: "Yelmo", labelEn: "Helm", border: "border-amber-400/65", pay5: 11.8 },
+  gladius: { img: "/images/slot/yin.webp", labelEs: "Gladius", labelEn: "Gladius", border: "border-orange-400/60", pay5: 7.45 },
+  emerald: { img: "/images/slot/lily.webp", labelEs: "Esmeralda", labelEn: "Emerald", border: "border-emerald-400/60", pay5: 4.0 },
+  sapphire: { img: "/images/slot/shangai.webp", labelEs: "Zafiro", labelEn: "Sapphire", border: "border-sky-400/60", pay5: 2.68 },
+  ruby: { img: "/images/slot/red.webp", labelEs: "Rubí", labelEn: "Ruby", border: "border-red-400/60", pay5: 1.8 },
 };
 
 const POOL_SYMS = ["caesar", "helm", "gladius", "emerald", "sapphire", "ruby", "wild", "coin"];
@@ -218,7 +218,7 @@ const HoldWinSlot = () => {
       toogleUserFlow(true);
       return;
     }
-    const cleanBet = Math.max(1, Math.min(50000, Math.floor(bet)));
+    const cleanBet = Math.max(1, Math.min(5000, Math.floor(bet)));
     const curUser = userDataRef.current;
     if (curUser && cleanBet > Number(curUser.walletBalance ?? 0)) {
       setAutoRemaining(0);

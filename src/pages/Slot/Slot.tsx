@@ -31,7 +31,7 @@ import {
   detectReel3Anticipation,
 } from "./slotConfig";
 
-const BET_STEPS = [1, 2, 5, 10, 20, 50, 100, 250, 500, 1000, 2500, 5000, 10000, 25000, 50000];
+const BET_STEPS = [1, 2, 5, 10, 20, 50, 100, 250, 500, 1000, 2500, 5000];
 const QUICK_CHIPS = [1, 5, 10, 50, 100, 500];
 const AUTO_PRESETS = [
   { label: "10", count: 10 },
@@ -40,7 +40,7 @@ const AUTO_PRESETS = [
   { label: "∞", count: -1 },
 ];
 const MIN_BET = 1;
-const MAX_BET = 50000;
+const MAX_BET = 5000;
 const VAULT_BG = "/images/slot/vault_backdrop.webp";
 
 interface SpinHistoryEntry {

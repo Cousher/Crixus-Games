@@ -85,9 +85,9 @@ const CASCADE_ART: Record<string, SymbolArt> = {
     img: "/images/slot/crown.webp",
     border: "border-[#ffd966]/75",
     spark: "#ffd966",
-    pay8: 7.0,
-    pay10: 17.5,
-    pay12: 48.0,
+    pay8: 7.2,
+    pay10: 18.0,
+    pay12: 49.5,
   },
   hourglass: {
     labelEs: "Reloj de Júpiter",
@@ -95,9 +95,9 @@ const CASCADE_ART: Record<string, SymbolArt> = {
     img: "/images/slot/hourglass.webp",
     border: "border-purple-400/75",
     spark: "#c084fc",
-    pay8: 4.1,
-    pay10: 10.4,
-    pay12: 29.0,
+    pay8: 4.25,
+    pay10: 10.65,
+    pay12: 29.8,
   },
   ring: {
     labelEs: "Anillo del César",
@@ -105,9 +105,9 @@ const CASCADE_ART: Record<string, SymbolArt> = {
     img: "/images/slot/ring.webp",
     border: "border-rose-400/70",
     spark: "#fb7185",
-    pay8: 2.8,
-    pay10: 7.0,
-    pay12: 18.5,
+    pay8: 2.9,
+    pay10: 7.2,
+    pay12: 19.0,
   },
   chalice: {
     labelEs: "Cáliz Dorado",
@@ -115,9 +115,9 @@ const CASCADE_ART: Record<string, SymbolArt> = {
     img: "/images/slot/chalice.webp",
     border: "border-amber-400/70",
     spark: "#fbbf24",
-    pay8: 1.92,
-    pay10: 4.6,
-    pay12: 11.5,
+    pay8: 1.98,
+    pay10: 4.75,
+    pay12: 11.8,
   },
   ruby: {
     labelEs: "Rubí",
@@ -125,9 +125,9 @@ const CASCADE_ART: Record<string, SymbolArt> = {
     img: "/images/slot/red.webp",
     border: "border-red-500/60",
     spark: "#f87171",
-    pay8: 1.15,
-    pay10: 2.9,
-    pay12: 7.2,
+    pay8: 1.18,
+    pay10: 2.96,
+    pay12: 7.4,
   },
   emerald: {
     labelEs: "Esmeralda",
@@ -135,9 +135,9 @@ const CASCADE_ART: Record<string, SymbolArt> = {
     img: "/images/slot/lily.webp",
     border: "border-emerald-400/60",
     spark: "#34d399",
-    pay8: 0.92,
-    pay10: 2.3,
-    pay12: 5.6,
+    pay8: 0.95,
+    pay10: 2.36,
+    pay12: 5.75,
   },
   sapphire: {
     labelEs: "Zafiro",
@@ -145,9 +145,9 @@ const CASCADE_ART: Record<string, SymbolArt> = {
     img: "/images/slot/shangai.webp",
     border: "border-sky-400/60",
     spark: "#38bdf8",
-    pay8: 0.75,
-    pay10: 1.85,
-    pay12: 4.35,
+    pay8: 0.77,
+    pay10: 1.92,
+    pay12: 4.48,
   },
   amethyst: {
     labelEs: "Amatista",
@@ -155,9 +155,9 @@ const CASCADE_ART: Record<string, SymbolArt> = {
     img: "/images/slot/amethyst.webp",
     border: "border-fuchsia-400/60",
     spark: "#e879f9",
-    pay8: 0.64,
-    pay10: 1.55,
-    pay12: 3.65,
+    pay8: 0.66,
+    pay10: 1.6,
+    pay12: 3.75,
   },
   topaz: {
     labelEs: "Topacio Solar",
@@ -165,9 +165,9 @@ const CASCADE_ART: Record<string, SymbolArt> = {
     img: "/images/slot/topaz.webp",
     border: "border-yellow-400/60",
     spark: "#facc15",
-    pay8: 0.52,
-    pay10: 1.32,
-    pay12: 3.0,
+    pay8: 0.53,
+    pay10: 1.36,
+    pay12: 3.1,
   },
   scatter: {
     labelEs: "Águila de Júpiter",
@@ -389,7 +389,7 @@ const CascadeSlot = () => {
       toogleUserFlow(true);
       return;
     }
-    const cleanBet = Math.max(1, Math.min(50000, Math.floor(bet)));
+    const cleanBet = Math.max(1, Math.min(5000, Math.floor(bet)));
     const curUser = userDataRef.current;
     if (curUser && cleanBet > Number(curUser.walletBalance ?? 0)) {
       setAutoRemaining(0);

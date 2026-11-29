@@ -11,8 +11,9 @@ const Notification = require("../models/Notification");
 
 const INVITEE_UNLOCK_LEVEL = 3;
 const INVITEE_BONUS = 500;
-const REFERRER_UNLOCK_LEVEL = 5;
+const REFERRER_UNLOCK_LEVEL = 8;
 const REFERRER_BONUS = 1500;
+const MIN_REFERRAL_ACCOUNT_AGE_MS = 48 * 60 * 60 * 1000; // 48 hours anti-Sybil gate
 const MAX_REFERRALS_PER_IP_24H = 2;
 
 const REFERRAL_MILESTONES = [
@@ -166,14 +167,17 @@ async function processReferralLevelProgress(userId, newLevel, io = null) {
       }
     }
 
-    // 2. Referrer Level 5 activation (+$1,500 + active recruit count to referrer)
+    // 2. Referrer Level 8 activation (+$1,500 + active recruit count to referrer)
+    // Requires BOTH Level 8 AND >= 48h account age since joining to neutralize Sybil alt farms.
     if (newLevel >= REFERRER_UNLOCK_LEVEL) {
+      const ageCutoff = new Date(Date.now() - MIN_REFERRAL_ACCOUNT_AGE_MS);
       const activated = await User.findOneAndUpdate(
         {
           _id: userId,
           referredBy: { $ne: null },
           referralMilestoneAwardedToReferrer: { $ne: true },
           level: { $gte: REFERRER_UNLOCK_LEVEL },
+          referralJoinedAt: { $lte: ageCutoff },
         },
         {
           $set: { referralMilestoneAwardedToReferrer: true },
@@ -224,7 +228,7 @@ async function processReferralLevelProgress(userId, newLevel, io = null) {
  * Returns full Legion dashboard state for the logged-in user.
  */
 async function getReferralSummary(userId, io = null) {
-  const user = await User.findById(userId)
+  let user = await User.findById(userId)
     .populate("referredBy", "username")
     .select(
       "username level referredBy referralRewardClaimed activeReferralsCount referralEarningsTotal referralMilestonesClaimed"
@@ -232,9 +236,32 @@ async function getReferralSummary(userId, io = null) {
 
   if (!user) return null;
 
-  // Safety net: ensure any pending level 3/5 unlock is settled
+  // Safety net 1: settle caller's own invitee/referrer progress
   if (user.referredBy && user.level >= INVITEE_UNLOCK_LEVEL) {
     await processReferralLevelProgress(user._id, user.level, io);
+  }
+
+  // Safety net 2: settle any of caller's recruits who hit Level 8 earlier and have now passed 48h
+  const ageCutoff = new Date(Date.now() - MIN_REFERRAL_ACCOUNT_AGE_MS);
+  const matureRecruits = await User.find({
+    referredBy: user._id,
+    referralMilestoneAwardedToReferrer: { $ne: true },
+    level: { $gte: REFERRER_UNLOCK_LEVEL },
+    referralJoinedAt: { $lte: ageCutoff },
+  })
+    .select("_id level")
+    .limit(20)
+    .lean();
+
+  if (matureRecruits.length > 0) {
+    for (const rec of matureRecruits) {
+      await processReferralLevelProgress(rec._id, rec.level, io);
+    }
+    user = await User.findById(userId)
+      .populate("referredBy", "username")
+      .select(
+        "username level referredBy referralRewardClaimed activeReferralsCount referralEarningsTotal referralMilestonesClaimed"
+      );
   }
 
   const inviteesRaw = await User.find({ referredBy: user._id })
@@ -261,6 +288,7 @@ async function getReferralSummary(userId, io = null) {
     referrerBonus: REFERRER_BONUS,
     inviteeUnlockLevel: INVITEE_UNLOCK_LEVEL,
     referrerUnlockLevel: REFERRER_UNLOCK_LEVEL,
+    minAccountAgeHours: Math.round(MIN_REFERRAL_ACCOUNT_AGE_MS / (60 * 60 * 1000)),
     referredByUsername: user.referredBy ? user.referredBy.username : null,
     inviteeBonusClaimed: Boolean(user.referralRewardClaimed),
     milestones,
@@ -333,6 +361,7 @@ module.exports = {
   INVITEE_BONUS,
   REFERRER_UNLOCK_LEVEL,
   REFERRER_BONUS,
+  MIN_REFERRAL_ACCOUNT_AGE_MS,
   REFERRAL_MILESTONES,
   MAX_REFERRALS_PER_IP_24H,
   normalizeReferralCode,

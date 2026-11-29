@@ -50,14 +50,14 @@ const PAYLINE_ROWS: number[][] = [
 ];
 
 const SYM_ART: Record<string, { img: string; labelEs: string; labelEn: string; border: string; pay5?: number }> = {
-  wild: { img: "/images/slot/wild.webp", labelEs: "León Wild", labelEn: "Lion Wild", border: "border-[#fff2b2]", pay5: 26 },
-  caesar: { img: "/images/slot/crown.webp", labelEs: "Corona César", labelEn: "Caesar Crown", border: "border-[#ffd966]/75", pay5: 14 },
-  helm: { img: "/images/slot/hakkero.webp", labelEs: "Yelmo", labelEn: "Helm", border: "border-amber-400/65", pay5: 7.5 },
-  gladius: { img: "/images/slot/yin.webp", labelEs: "Gladius", labelEn: "Gladius", border: "border-orange-400/60", pay5: 4.9 },
-  shield: { img: "/images/slot/chalice.webp", labelEs: "Cáliz", labelEn: "Chalice", border: "border-yellow-400/60", pay5: 3.25 },
-  emerald: { img: "/images/slot/lily.webp", labelEs: "Esmeralda", labelEn: "Emerald", border: "border-emerald-400/60", pay5: 2.05 },
-  sapphire: { img: "/images/slot/shangai.webp", labelEs: "Zafiro", labelEn: "Sapphire", border: "border-sky-400/60", pay5: 1.48 },
-  ruby: { img: "/images/slot/red.webp", labelEs: "Rubí", labelEn: "Ruby", border: "border-red-400/60", pay5: 1.06 },
+  wild: { img: "/images/slot/wild.webp", labelEs: "León Wild", labelEn: "Lion Wild", border: "border-[#fff2b2]", pay5: 26.8 },
+  caesar: { img: "/images/slot/crown.webp", labelEs: "Corona César", labelEn: "Caesar Crown", border: "border-[#ffd966]/75", pay5: 14.35 },
+  helm: { img: "/images/slot/hakkero.webp", labelEs: "Yelmo", labelEn: "Helm", border: "border-amber-400/65", pay5: 7.7 },
+  gladius: { img: "/images/slot/yin.webp", labelEs: "Gladius", labelEn: "Gladius", border: "border-orange-400/60", pay5: 5.05 },
+  shield: { img: "/images/slot/chalice.webp", labelEs: "Cáliz", labelEn: "Chalice", border: "border-yellow-400/60", pay5: 3.3 },
+  emerald: { img: "/images/slot/lily.webp", labelEs: "Esmeralda", labelEn: "Emerald", border: "border-emerald-400/60", pay5: 2.1 },
+  sapphire: { img: "/images/slot/shangai.webp", labelEs: "Zafiro", labelEn: "Sapphire", border: "border-sky-400/60", pay5: 1.52 },
+  ruby: { img: "/images/slot/red.webp", labelEs: "Rubí", labelEn: "Ruby", border: "border-red-400/60", pay5: 1.09 },
   scatter: { img: "/images/slot/jupiter_scatter.webp", labelEs: "Águila Scatter", labelEn: "Eagle Scatter", border: "border-purple-300" },
 };
 
@@ -222,7 +222,7 @@ const Video5x3Slot = () => {
       toogleUserFlow(true);
       return;
     }
-    const cleanBet = Math.max(1, Math.min(50000, Math.floor(bet)));
+    const cleanBet = Math.max(1, Math.min(5000, Math.floor(bet)));
     const curUser = userDataRef.current;
     if (curUser && cleanBet > Number(curUser.walletBalance ?? 0)) {
       setAutoRemaining(0);

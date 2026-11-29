@@ -15,6 +15,7 @@ const ES_MAP: Record<string, string> = {
   "no level rewards to claim": "No tenés recompensas de nivel para reclamar",
   "invalid milestone": "Hito de reclutamiento inválido",
   "milestone not unlocked yet": "Todavía no desbloqueaste este hito",
+  "wait until the current hand finishes to rebuy": "Esperá a que termine la mano actual para recargar fichas",
 
   // Auth & Users
   "email already registered": "Ese correo ya está registrado",
@@ -163,6 +164,31 @@ export const translateApiMessage = (
     const min = Number(priceBandMatch[1]).toLocaleString("es-AR");
     const max = Number(priceBandMatch[2]).toLocaleString("es-AR");
     return `El precio para esta rareza debe estar entre $${min} y $${max}`;
+  }
+
+  // Dynamic claimBonus wallet balance cap error
+  const bonusCapMatch = raw.match(
+    /^Bonus is only available when your balance is under \$(\d+)$/i
+  );
+  if (bonusCapMatch) {
+    const cap = Number(bonusCapMatch[1]).toLocaleString("es-AR");
+    return `El bono de rescate solo está disponible con saldo menor a $${cap}`;
+  }
+
+  // Dynamic roulette coverage limit error
+  const rouletteCovMatch = raw.match(
+    /^Maximum (\d+) numbers can be covered per spin$/i
+  );
+  if (rouletteCovMatch) {
+    return `Podés cubrir como máximo ${rouletteCovMatch[1]} números por giro`;
+  }
+
+  // Dynamic poker level gate error
+  const pokerLvlMatch = raw.match(
+    /^You must be at least level (\d+) for high-stake or private PvP poker tables$/i
+  );
+  if (pokerLvlMatch) {
+    return `Necesitás ser al menos nivel ${pokerLvlMatch[1]} para mesas altas o PvP privado de Poker`;
   }
 
   return raw;

@@ -29,8 +29,9 @@ const USERNAME_REGEX = /^[\p{L}\p{N}_ .-]{3,24}$/u;
 const TRANSFER_ALIAS_REGEX = /^[A-Za-z0-9.-]{6,30}$/;
 
 const BONUS_COOLDOWN_MINUTES = 15;
-const MAX_DAILY_BONUS_CLAIMS = 12;
+const MAX_DAILY_BONUS_CLAIMS = 8;
 const MAX_BONUS_AMOUNT = 400;
+const MAX_BONUS_WALLET_BALANCE = 1500;
 
 // Register user
 router.post(
@@ -593,6 +594,13 @@ router.post('/claimBonus', authMiddleware.isAuthenticated, rewardsLimiter, async
     const sameDay = req.user.bonusClaimsDate === today;
     const claimsToday = sameDay ? (req.user.bonusClaimsToday || 0) : 0;
 
+    if ((req.user.walletBalance || 0) >= MAX_BONUS_WALLET_BALANCE) {
+      return res.status(400).json({
+        message: `Bonus is only available when your balance is under $${MAX_BONUS_WALLET_BALANCE}`,
+        maxBalance: MAX_BONUS_WALLET_BALANCE,
+      });
+    }
+
     if (claimsToday >= MAX_DAILY_BONUS_CLAIMS) {
       return res.status(400).json({ message: 'Daily bonus limit reached, come back tomorrow' });
     }
@@ -605,17 +613,19 @@ router.post('/claimBonus', authMiddleware.isAuthenticated, rewardsLimiter, async
       Math.floor(150 * (1 + 0.05 * Math.min(req.user.level || 0, 35)))
     );
 
-    // Claim atomically: nextBonus + daily counter guards ensure only one concurrent
-    // request succeeds and the daily cap can never be bypassed.
+    // Claim atomically: walletBalance < MAX_BONUS_WALLET_BALANCE + nextBonus + daily counter
+    // guards ensure only one concurrent request succeeds and neither cap can be bypassed.
     const filter = sameDay
       ? {
           _id: req.user._id,
+          walletBalance: { $lt: MAX_BONUS_WALLET_BALANCE },
           nextBonus: { $lte: currentTime },
           bonusClaimsDate: today,
           bonusClaimsToday: { $lt: MAX_DAILY_BONUS_CLAIMS },
         }
       : {
           _id: req.user._id,
+          walletBalance: { $lt: MAX_BONUS_WALLET_BALANCE },
           nextBonus: { $lte: currentTime },
           bonusClaimsDate: { $ne: today },
         };
@@ -645,7 +655,9 @@ router.post('/claimBonus', authMiddleware.isAuthenticated, rewardsLimiter, async
       message: `Claimed $${currentBonus}!`,
       value: currentBonus,
       nextBonus: updated.nextBonus,
+      walletBalance: updated.walletBalance,
       claimsRemainingToday: Math.max(0, MAX_DAILY_BONUS_CLAIMS - updated.bonusClaimsToday),
+      maxBalance: MAX_BONUS_WALLET_BALANCE,
     });
   } catch (err) {
     console.error(err);

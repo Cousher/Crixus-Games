@@ -15,8 +15,8 @@ const CFG = DIFFICULTIES[DIFFICULTY];
 const MULTIPLIERS = multipliersTable(DIFFICULTY);
 
 const MIN_BET = 1;
-const MAX_BET = 50000;
-const MAX_PAYOUT = 500000;
+const MAX_BET = 10000;
+const MAX_PAYOUT = 1000000;
 const MIN_XP_MULTIPLIER = 1.25;
 
 const BETTING_WINDOW_MS = 10000;
@@ -326,6 +326,7 @@ const roadMultiplayerGame = (io, options = {}) => {
       }
 
       pendingBets.add(userId);
+      const betRoundId = roundId;
       try {
         // Re-check phase after synchronous guard
         if (phase !== "betting") {
@@ -335,6 +336,19 @@ const roadMultiplayerGame = (io, options = {}) => {
         const updatedUser = await chargeUser(userId, bet, { awardXp: false });
         if (!updatedUser) {
           return reply({ ok: false, message: "Insufficient balance" });
+        }
+
+        // Re-check phase & roundId after async DB write; refund cleanly if betting closed in-flight
+        if (phase !== "betting" || roundId !== betRoundId) {
+          const refunded = await creditUser(userId, bet, 0);
+          if (refunded) {
+            io.to(userId).emit("userDataUpdated", {
+              walletBalance: refunded.walletBalance,
+              xp: refunded.xp,
+              level: refunded.level,
+            });
+          }
+          return reply({ ok: false, message: "Wait for next round" });
         }
 
         players.set(userId, {

@@ -46,6 +46,7 @@ interface RewardsStatus {
         count: number;
         claimedToday: boolean;
         nextDay: number;
+        cycleDay?: number;
         nextReward: number;
         rewards?: number[];
     };
@@ -215,7 +216,13 @@ const Rewards = () => {
     const { streak, missions, levelRewards } = status;
     const streakList =
         streak.rewards && streak.rewards.length > 0 ? streak.rewards : DEFAULT_STREAK_REWARDS;
-    const streakDayProgress = Math.min(7, streak.claimedToday ? streak.count : Math.max(0, streak.nextDay - 1));
+    const activeCycleDay =
+        streak.cycleDay ?? (((Math.max(1, streak.nextDay) - 1) % streakList.length) + 1);
+    const completedInCycle =
+        streak.count > 0 ? ((streak.count - 1) % streakList.length) + 1 : 0;
+    const streakDayProgress = streak.claimedToday
+        ? completedInCycle
+        : Math.max(0, activeCycleDay - 1);
     const claimableMissionsCount = missions.filter((m) => m.progress >= m.target && !m.claimed).length;
     const completedMissionsCount = missions.filter((m) => m.progress >= m.target).length;
     const totalClaimableNow =
@@ -366,7 +373,7 @@ const Rewards = () => {
                 {/* 7-Day Progress Meter */}
                 <div className="mb-5">
                     <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-[#9c8c72] mb-1.5">
-                        <span>{es ? "Progreso de la semana" : "Weekly streak progress"}</span>
+                        <span>{es ? "Ciclo semanal (se reinicia cada 7 días)" : "7-day cycle (resets every 7 days)"}</span>
                         <span className="font-mono text-[#ffe9a8]">{streakDayProgress} / 7</span>
                     </div>
                     <div className="w-full h-2 rounded-full bg-[#0a0806] border border-[#2b2217] overflow-hidden">
@@ -383,9 +390,9 @@ const Rewards = () => {
                         const day = i + 1;
                         const isGrand = day === 7;
                         const reached = streak.claimedToday
-                            ? day <= Math.min(streak.count, 7)
-                            : day < Math.min(streak.nextDay, 7) || (streak.nextDay > 7 && day < 7);
-                        const isNext = !streak.claimedToday && day === Math.min(streak.nextDay, 7);
+                            ? day <= completedInCycle
+                            : day < activeCycleDay;
+                        const isNext = !streak.claimedToday && day === activeCycleDay;
 
                         return (
                             <div
@@ -415,7 +422,6 @@ const Rewards = () => {
 
                                 <span className="text-[10px] font-extrabold uppercase tracking-widest opacity-85 mt-1">
                                     {t("rewards.day")} {day}
-                                    {isGrand ? "+" : ""}
                                 </span>
 
                                 <div className="flex flex-col items-center gap-1">

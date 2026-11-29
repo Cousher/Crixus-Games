@@ -38,10 +38,10 @@ describe("referral system configuration & helpers", () => {
 
   test("unlock thresholds require real gameplay progression (anti-ghost accounts)", () => {
     expect(INVITEE_UNLOCK_LEVEL).toBeGreaterThanOrEqual(3);
-    expect(REFERRER_UNLOCK_LEVEL).toBeGreaterThanOrEqual(5);
+    expect(REFERRER_UNLOCK_LEVEL).toBeGreaterThanOrEqual(8);
     expect(INVITEE_BONUS).toBeGreaterThan(0);
     expect(REFERRER_BONUS).toBeGreaterThan(INVITEE_BONUS);
-    // Reaching Level 5 requires real wagered XP (cumulative > 7000 XP)
-    expect(calculateXPForLevel(REFERRER_UNLOCK_LEVEL)).toBeGreaterThan(7000);
+    // Reaching Level 8 requires real wagered XP (cumulative > 18000 XP)
+    expect(calculateXPForLevel(REFERRER_UNLOCK_LEVEL)).toBeGreaterThan(18000);
   });
 });

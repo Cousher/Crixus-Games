@@ -164,6 +164,14 @@ describe("claimBonus", () => {
     expect([r1, r2].filter((r) => r.status === 200)).toHaveLength(1);
     expect((await User.findById(u._id)).walletBalance).toBe(200);
   });
+
+  test("rejects bonus claim when walletBalance is at or above $1,500 liquidity rescue cap", async () => {
+    const u = await makeUser({ walletBalance: 1500, bonusAmount: 200, nextBonus: new Date(Date.now() - 1000) });
+    const res = await request(app).post(`/users/claimBonus`).set(...auth(u));
+    expect(res.status).toBe(400);
+    expect(res.body.message).toMatch(/under \$1,?500/i);
+    expect((await User.findById(u._id)).walletBalance).toBe(1500);
+  });
 });
 
 describe("openCase", () => {
