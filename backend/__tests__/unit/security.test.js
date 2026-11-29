@@ -36,7 +36,7 @@ describe("security middleware & validators", () => {
     expect(({}).isAdmin).toBeUndefined();
   });
 
-  test("securityHeaders sets defensive headers including CSP Report-Only, COOP, CORP, and HSTS only on trusted HTTPS", () => {
+  test("securityHeaders sets defensive headers including enforced CSP, COOP, CORP, and HSTS only on trusted HTTPS", () => {
     const headers = {};
     const res = { setHeader: (k, v) => (headers[k] = v) };
     let nextCalled = false;
@@ -49,11 +49,22 @@ describe("security middleware & validators", () => {
     expect(headers["Referrer-Policy"]).toBe("strict-origin-when-cross-origin");
     expect(headers["Cross-Origin-Opener-Policy"]).toBe("same-origin-allow-popups");
     expect(headers["Cross-Origin-Resource-Policy"]).toBe("same-site");
-    expect(headers["Content-Security-Policy-Report-Only"]).toContain("object-src 'none'");
+    expect(headers["Content-Security-Policy"]).toContain("object-src 'none'");
+    expect(headers["Content-Security-Policy-Report-Only"]).toBeUndefined();
     expect(headers["Strict-Transport-Security"]).toContain("max-age=31536000");
 
-    // Spoofed x-forwarded-proto from untrusted direct remote peer must NOT trigger HSTS in dev
+    // In production, CSP also adds upgrade-insecure-requests
     const prevEnv = process.env.NODE_ENV;
+    process.env.NODE_ENV = "production";
+    const prodHeaders = {};
+    securityHeaders(
+      { secure: true, headers: {}, socket: { remoteAddress: "127.0.0.1" } },
+      { setHeader: (k, v) => (prodHeaders[k] = v) },
+      () => {}
+    );
+    expect(prodHeaders["Content-Security-Policy"]).toContain("upgrade-insecure-requests");
+
+    // Spoofed x-forwarded-proto from untrusted direct remote peer must NOT trigger HSTS in dev
     process.env.NODE_ENV = "development";
     const spoofedHeaders = {};
     securityHeaders(

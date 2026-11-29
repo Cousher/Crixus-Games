@@ -45,10 +45,8 @@ const sanitizePayload = (req, _res, next) => {
 };
 
 /**
- * Content-Security-Policy tailored to Crixus Games (React SPA + Socket.IO +
- * Google Sign-In + Google Fonts + Google Tag/AdSense). Deployed initially via
- * `Content-Security-Policy-Report-Only` so production telemetry can verify
- * third-party ad frames before switching to enforce mode.
+ * Enforced Content-Security-Policy tailored to Crixus Games (React SPA +
+ * Socket.IO + Google Sign-In + Google Fonts + Google Tag / AdSense).
  */
 const CONTENT_SECURITY_POLICY = [
   "default-src 'self'",
@@ -56,12 +54,13 @@ const CONTENT_SECURITY_POLICY = [
   "object-src 'none'",
   "frame-ancestors 'none'",
   "form-action 'self'",
-  "script-src 'self' https://www.googletagmanager.com https://pagead2.googlesyndication.com https://accounts.google.com https://ep2.adtrafficquality.google",
+  "script-src 'self' https://www.googletagmanager.com https://pagead2.googlesyndication.com https://accounts.google.com https://ep2.adtrafficquality.google https://googleads.g.doubleclick.net https://tpc.googlesyndication.com https://partner.googleadservices.com https://adservice.google.com https://fundingchoicesmessages.google.com https://www.google.com https://www.gstatic.com",
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com",
   "font-src 'self' data: https://fonts.gstatic.com",
   "img-src 'self' data: blob: https:",
-  "connect-src 'self' wss: ws: https://accounts.google.com https://www.google-analytics.com https://analytics.google.com https://pagead2.googlesyndication.com https://ep1.adtrafficquality.google https://googleads.g.doubleclick.net",
-  "frame-src 'self' https://accounts.google.com https://googleads.g.doubleclick.net https://tpc.googlesyndication.com https://www.google.com https://ep2.adtrafficquality.google",
+  "connect-src 'self' wss: ws: https://accounts.google.com https://www.google-analytics.com https://*.google-analytics.com https://analytics.google.com https://stats.g.doubleclick.net https://pagead2.googlesyndication.com https://ep1.adtrafficquality.google https://ep2.adtrafficquality.google https://googleads.g.doubleclick.net https://fundingchoicesmessages.google.com https://csi.gstatic.com",
+  "frame-src 'self' https://accounts.google.com https://googleads.g.doubleclick.net https://tpc.googlesyndication.com https://www.google.com https://ep2.adtrafficquality.google https://fundingchoicesmessages.google.com",
+  "worker-src 'self' blob:",
   "media-src 'self' blob: data:",
 ].join("; ");
 
@@ -71,6 +70,7 @@ const CONTENT_SECURITY_POLICY = [
  * accepting spoofed `x-forwarded-proto` headers from direct untrusted callers.
  */
 const securityHeaders = (req, res, next) => {
+  const isProd = process.env.NODE_ENV === "production";
   res.setHeader("X-Content-Type-Options", "nosniff");
   res.setHeader("X-Frame-Options", "DENY");
   res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
@@ -78,7 +78,10 @@ const securityHeaders = (req, res, next) => {
   res.setHeader("X-DNS-Prefetch-Control", "off");
   res.setHeader("Cross-Origin-Opener-Policy", "same-origin-allow-popups");
   res.setHeader("Cross-Origin-Resource-Policy", "same-site");
-  res.setHeader("Content-Security-Policy-Report-Only", CONTENT_SECURITY_POLICY);
+  res.setHeader(
+    "Content-Security-Policy",
+    isProd ? `${CONTENT_SECURITY_POLICY}; upgrade-insecure-requests` : CONTENT_SECURITY_POLICY
+  );
 
   const remoteAddr = req && req.socket && req.socket.remoteAddress;
   const forwardedProto =
@@ -89,7 +92,7 @@ const securityHeaders = (req, res, next) => {
       ? req.headers["x-forwarded-proto"].split(",")[0].trim().toLowerCase()
       : "";
 
-  if ((req && req.secure) || forwardedProto === "https" || process.env.NODE_ENV === "production") {
+  if ((req && req.secure) || forwardedProto === "https" || isProd) {
     res.setHeader("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
   }
   next();

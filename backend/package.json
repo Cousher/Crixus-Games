@@ -6,7 +6,8 @@
   "scripts": {
     "test": "jest --runInBand",
     "test:unit": "jest --runInBand __tests__/unit",
-    "test:integration": "jest --runInBand __tests__/integration"
+    "test:integration": "jest --runInBand __tests__/integration",
+    "check-env": "node scripts/checkProdEnv.js"
   },
   "keywords": [],
   "author": "",
