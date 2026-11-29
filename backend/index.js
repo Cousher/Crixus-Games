@@ -67,6 +67,7 @@ const coinFlip = require("./games/coinFlip");
 const crash = require("./games/crash");
 const roadMultiplayer = require("./games/roadMultiplayer");
 const bigBassCrash = require("./games/bigBassCrash");
+const pokerHoldem = require("./games/pokerHoldem");
 const { setEconomyIo } = require("./utils/economy");
 const { getRecentWins } = require("./utils/liveFeed");
 setEconomyIo(io);
@@ -146,6 +147,7 @@ coinFlip(io);
 crash(io);
 roadMultiplayer(io);
 bigBassCrash(io);
+pokerHoldem(io);
 
 // Start the cron jobs
 cronJobs.startCronJobs(io);

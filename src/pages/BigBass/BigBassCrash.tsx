@@ -28,7 +28,7 @@ const MAX_BET = 10000;
 const BG_ARENA = "/images/caza/arena_track.webp";
 const CHARIOT_SPRITE = "/images/caza/chariot_hunter.webp";
 const WOLF_SPRITE = "/images/caza/wolf_sprite.webp";
-const GOLD_SHIELD = "/images/crash/gold_shield.png";
+const GOLD_SHIELD = "/images/crash/gold_shield.webp";
 
 type Phase = "betting" | "running" | "crashed";
 
@@ -239,19 +239,27 @@ const BigBassCrash = () => {
     return chainDomRefs.current[id];
   }, []);
 
-  // Smooth local countdown clock
-  useEffect(() => {
-    const id = setInterval(() => setNowMs(Date.now()), 100);
-    return () => clearInterval(id);
-  }, []);
+  const activeHuntPhase: Phase = state?.phase || "betting";
 
-  // Lightweight 30fps RAF multiplier interpolation
+  // Smooth local countdown clock (only ticks during betting phase -> 0 re-renders while running/crashed)
   useEffect(() => {
+    if (activeHuntPhase !== "betting") return;
+    setNowMs(Date.now());
+    const id = setInterval(() => {
+      if (!document.hidden) setNowMs(Date.now());
+    }, 200);
+    return () => clearInterval(id);
+  }, [activeHuntPhase]);
+
+  // Lightweight 30fps RAF multiplier interpolation (hibernates completely when not running)
+  useEffect(() => {
+    if (activeHuntPhase !== "running") return;
     let rafId = 0;
     let lastRender = 0;
 
     const tick = (now: number) => {
-      if (phaseRef.current === "running" && localRunStartRef.current !== null) {
+      if (phaseRef.current !== "running") return;
+      if (localRunStartRef.current !== null) {
         const elapsedSec = Math.max(0, (Date.now() - localRunStartRef.current) / 1000);
         const m = Math.max(1.0, Math.exp(elapsedSec * growthRef.current));
         liveMultRef.current = m;
@@ -270,7 +278,7 @@ const BigBassCrash = () => {
 
     rafId = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(rafId);
-  }, []);
+  }, [activeHuntPhase]);
 
   // Subscribe to Socket.io live multiplayer arena
   useEffect(() => {
@@ -494,19 +502,49 @@ const BigBassCrash = () => {
     wolfVelYRef.current = {};
   }, [state?.roundId]);
 
-  // 60fps direct-DOM flexible chain physics: gladiator's fixed fist -> each wolf's golden collar
+  // 60fps direct-DOM flexible chain physics: auto-hibernates to 0% CPU during betting & after crash snap
   useEffect(() => {
-    let rafId = 0;
-    let lastStageW = 0;
-    let lastStageH = 0;
-    let prevLoopPhase: Phase = phaseRef.current;
-
     const hideChainDom = (dom: ChainDomRefs | undefined) => {
       if (!dom) return;
       if (dom.group) dom.group.style.opacity = "0";
       if (dom.snapTail) dom.snapTail.style.opacity = "0";
       if (dom.catchRing) dom.catchRing.style.opacity = "0";
     };
+
+    const hideAllChains = () => {
+      if (fistGlowRef.current) fistGlowRef.current.style.opacity = "0";
+      for (const wolf of HUNT_WOLVES) hideChainDom(chainDomRefs.current[wolf.id]);
+    };
+
+    if (activeHuntPhase === "betting") {
+      wolfCatchStartRef.current = {};
+      wolfPrevCollarYRef.current = {};
+      wolfVelYRef.current = {};
+      lastActiveChainsRef.current = {};
+      snappedChainsRef.current = null;
+      hideAllChains();
+      return;
+    }
+
+    if (activeHuntPhase === "crashed") {
+      const keys = Object.keys(lastActiveChainsRef.current);
+      if (keys.length > 0 && !snappedChainsRef.current) {
+        const frozen: Record<number, ChainSnapshot> = {};
+        for (const key of keys) {
+          const id = Number(key);
+          frozen[id] = { ...lastActiveChainsRef.current[id] };
+        }
+        snappedChainsRef.current = { startMs: performance.now(), chains: frozen };
+      }
+      if (!snappedChainsRef.current) {
+        hideAllChains();
+        return;
+      }
+    }
+
+    let rafId = 0;
+    let lastStageW = 0;
+    let lastStageH = 0;
 
     const setPathD = (dom: ChainDomRefs, d: string) => {
       dom.glow?.setAttribute("d", d);
@@ -520,23 +558,6 @@ const BigBassCrash = () => {
       const fistEl = fistAnchorRef.current;
       const svgEl = chainSvgRef.current;
       const currentPhase = phaseRef.current;
-
-      // Capture exact chain geometry at the instant of crash for recoil snap animation
-      if (prevLoopPhase === "running" && currentPhase === "crashed") {
-        const frozen: Record<number, ChainSnapshot> = {};
-        for (const key of Object.keys(lastActiveChainsRef.current)) {
-          const id = Number(key);
-          frozen[id] = { ...lastActiveChainsRef.current[id] };
-        }
-        snappedChainsRef.current = { startMs: now, chains: frozen };
-      } else if (currentPhase === "betting" && prevLoopPhase !== "betting") {
-        wolfCatchStartRef.current = {};
-        wolfPrevCollarYRef.current = {};
-        wolfVelYRef.current = {};
-        lastActiveChainsRef.current = {};
-        snappedChainsRef.current = null;
-      }
-      prevLoopPhase = currentPhase;
 
       if (stageEl && fistEl && svgEl) {
         const sRect = stageEl.getBoundingClientRect();
@@ -756,12 +777,13 @@ const BigBassCrash = () => {
               }
             } else {
               snappedChainsRef.current = null;
-              if (fistGlowRef.current) fistGlowRef.current.style.opacity = "0";
-              for (const wolf of HUNT_WOLVES) hideChainDom(chainDomRefs.current[wolf.id]);
+              lastActiveChainsRef.current = {};
+              hideAllChains();
+              return; // Hibernate completely after recoil snap finishes
             }
           } else {
-            if (fistGlowRef.current) fistGlowRef.current.style.opacity = "0";
-            for (const wolf of HUNT_WOLVES) hideChainDom(chainDomRefs.current[wolf.id]);
+            hideAllChains();
+            return;
           }
         }
       }
@@ -771,7 +793,7 @@ const BigBassCrash = () => {
 
     rafId = requestAnimationFrame(frame);
     return () => cancelAnimationFrame(rafId);
-  }, []);
+  }, [activeHuntPhase]);
 
   const copyValue = (key: string, val: string) => {
     navigator.clipboard?.writeText(val).then(() => {
@@ -1435,7 +1457,7 @@ const BigBassCrash = () => {
                       initial={{ opacity: 0, y: -6 }}
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0 }}
-                      className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#120d08]/85 backdrop-blur-md border border-[#d4af37]/50 shadow-lg"
+                      className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#120d08]/85 md:backdrop-blur-md border border-[#d4af37]/50 shadow-lg"
                     >
                       <FaFire className="text-[#ffd966] text-xs" />
                       <span className="text-[11px] font-black uppercase tracking-[0.14em] text-[#fff2c2]">

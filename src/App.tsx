@@ -1,4 +1,4 @@
-import { BrowserRouter as Router } from "react-router-dom";
+import { BrowserRouter as Router, useLocation } from "react-router-dom";
 import { Suspense, lazy, useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import UserContext from "./UserContext";
@@ -17,12 +17,49 @@ import CoinRain from "./components/CoinRain";
 import { captureReferralFromUrl } from "./utils/referral";
 import { logout as logoutApi, me, migrateLegacySession } from "./services/auth/auth";
 import { clearTokens, consumeLegacyAccessToken } from "./services/auth/authUtils";
+import AppRoutes from "./Routes";
 
 const Header = lazy(() => import("./components/header/index"));
-const AppRoutes = lazy(() => import("./Routes"));
 const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID || "";
 const environment = import.meta.env.VITE_NODE_ENV || "";
 import { User } from './components/Types'
+
+const GAME_STAGE_PREFIXES = [
+  "/mines",
+  "/slot",
+  "/caza",
+  "/coinflip",
+  "/duel",
+  "/upgrade",
+  "/crash",
+  "/road",
+  "/balloon",
+  "/roulette",
+  "/poker",
+];
+
+// Avoid duplicating 18 fixed-position embers behind AAA game stages that already render their own atmosphere
+const AmbientBackdrop = () => {
+  const { pathname } = useLocation();
+  const isGameStage = GAME_STAGE_PREFIXES.some((prefix) => pathname.startsWith(prefix));
+  return (
+    <div className="amb" aria-hidden="true">
+      <div className="amb-glow" />
+      {!isGameStage &&
+        Array.from({ length: 14 }).map((_, i) => (
+          <span
+            key={i}
+            className={`ember ${i >= 6 ? "hidden md:block" : ""}`}
+            style={{
+              left: `${(i * 7.1 + 4) % 96}%`,
+              animationDuration: `${8 + (i % 6) * 2}s`,
+              animationDelay: `${(i % 7) * 1.3}s`,
+            }}
+          />
+        ))}
+    </div>
+  );
+};
 
 interface userDataSocketProps {
   walletBalance: number;
@@ -225,7 +262,6 @@ function App() {
 
   return (
     <div className="flex flex-col min-h-screen w-full max-w-full overflow-x-clip items-start justify-start bg-[#0e0e12] text-white relative isolate">
-      <div className="amb" aria-hidden="true"><div className="amb-glow" />{Array.from({ length: 18 }).map((_, i) => (<span key={i} className="ember" style={{ left: `${(i * 5.5 + 3) % 100}%`, animationDuration: `${8 + (i % 6) * 2}s`, animationDelay: `${(i % 9) * 1.3}s` }} />))}</div>
       <UserContext.Provider
         value={{
           isLogged,
@@ -242,6 +278,7 @@ function App() {
         }>
           <GoogleOAuthProvider clientId={clientId}>
             <Router>
+              <AmbientBackdrop />
               <SkeletonTheme highlightColor="#14110c" baseColor="#221d16">
                 <ScrollToTop />
                 <LevelUpCelebration level={levelUp} onClose={closeLevelUp} />

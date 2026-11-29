@@ -126,11 +126,16 @@ const GladiatorRoad = () => {
     return () => ro.disconnect();
   }, []);
 
-  // Smooth local timer for countdown bars
+  // Lightweight countdown clock (4Hz only while an active countdown is ticking & tab is visible)
   useEffect(() => {
-    const id = setInterval(() => setNowMs(Date.now()), 100);
+    if (!arena?.phaseEndsAt) return;
+    const tick = () => {
+      if (!document.hidden) setNowMs(Date.now());
+    };
+    tick();
+    const id = setInterval(tick, 250);
     return () => clearInterval(id);
-  }, []);
+  }, [arena?.phaseEndsAt]);
 
   // Subscribe to live multiplayer arena socket events
   useEffect(() => {
@@ -916,7 +921,7 @@ const GladiatorRoad = () => {
                     className="absolute bottom-3 inset-x-3 z-40 flex justify-center pointer-events-none"
                   >
                     <div
-                      className={`px-5 py-2.5 rounded-2xl border-2 backdrop-blur-md font-black uppercase tracking-wider text-xs sm:text-sm flex items-center gap-2 shadow-2xl ${
+                      className={`px-5 py-2.5 rounded-2xl border-2 md:backdrop-blur-md font-black uppercase tracking-wider text-xs sm:text-sm flex items-center gap-2 shadow-2xl ${
                         isBurned && !personalWin
                           ? "bg-[#2b090c]/90 border-[#e63946] text-[#ffb3b8]"
                           : "bg-[#1a2b18]/92 border-[#ffd966] text-[#fff2c2]"

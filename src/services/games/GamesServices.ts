@@ -19,6 +19,48 @@ export async function spinSlots(betAmount: number) {
     return response.data;
 }
 
+export async function spinSlotMachine(
+    machine: "cascade" | "video5x3" | "holdwin",
+    betAmount: number,
+    clientSeed?: string
+) {
+    const response = await api.post(`/games/slots/spin`, {
+        machine,
+        betAmount,
+        clientSeed,
+    });
+    return response.data;
+}
+
+// --- European Roulette ---
+export interface RouletteBetPayload {
+    type:
+        | "straight"
+        | "split"
+        | "street"
+        | "corner"
+        | "sixline"
+        | "dozen"
+        | "column"
+        | "red"
+        | "black"
+        | "even"
+        | "odd"
+        | "low"
+        | "high";
+    value?: number | string;
+    numbers?: number[];
+    amount: number;
+}
+
+export async function spinRoulette(bets: RouletteBetPayload[], clientSeed?: string) {
+    const response = await api.post(`/games/roulette/spin`, {
+        bets,
+        clientSeed,
+    });
+    return response.data;
+}
+
 // --- Mines ---
 export async function minesActive() {
     const response = await api.get('/games/mines/active');

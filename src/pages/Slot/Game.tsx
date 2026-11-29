@@ -46,6 +46,11 @@ const Game: React.FC<SlotMachineProps> = ({
 }) => {
   const hasWin = !isSpinning && winLines.length > 0;
   const [cycleIdx, setCycleIdx] = useState<number>(-1); // -1 = show all winning lines together first
+  const [skipSvgFilters] = useState<boolean>(() =>
+    typeof window !== "undefined"
+      ? window.matchMedia?.("(pointer: coarse)").matches || window.innerWidth < 768
+      : false
+  );
 
   // When multiple paylines win, celebrate all simultaneously for 1.6s then smoothly spotlight each line
   useEffect(() => {
@@ -281,32 +286,33 @@ const Game: React.FC<SlotMachineProps> = ({
       <div className="flex relative items-stretch w-full justify-center">
         {renderColumnPillar("left")}
 
-        {/* 3x3 Cylindrical Reel Viewport */}
-        <motion.div
-          style={{ height: `${REEL_VIEWPORT_HEIGHT}px` }}
-          className="flex flex-1 relative z-0 overflow-hidden bg-[#060504]"
-          animate={{
-            boxShadow: reel3Anticipation
-              ? [
-                  "inset 0px 0px 36px rgba(0,0,0,0.92), inset 0px 0px 26px rgba(255,190,40,0.75)",
-                  "inset 0px 0px 36px rgba(0,0,0,0.92), inset 0px 0px 44px rgba(255,120,20,0.95)",
-                  "inset 0px 0px 36px rgba(0,0,0,0.92), inset 0px 0px 26px rgba(255,190,40,0.75)",
-                ]
-              : isSpinning
-              ? [
-                  "inset 0px 0px 38px rgba(0,0,0,0.92), inset 0px 0px 14px rgba(236,168,35,0.35)",
-                  "inset 0px 0px 38px rgba(0,0,0,0.92), inset 0px 0px 24px rgba(236,168,35,0.65)",
-                  "inset 0px 0px 38px rgba(0,0,0,0.92), inset 0px 0px 14px rgba(236,168,35,0.35)",
-                ]
-              : hasWin
-              ? "inset 0px 0px 32px rgba(0,0,0,0.82), inset 0px 0px 46px rgba(255,215,0,0.48)"
+        {/* 3x3 Cylindrical Reel Viewport (static obsidian shadow + GPU-composited opacity glow overlay) */}
+        <div
+          style={{
+            height: `${REEL_VIEWPORT_HEIGHT}px`,
+            boxShadow: hasWin
+              ? "inset 0px 0px 32px rgba(0,0,0,0.82), inset 0px 0px 44px rgba(255,215,0,0.48)"
               : "inset 0px 0px 38px rgba(0,0,0,0.94)",
           }}
-          transition={{
-            duration: reel3Anticipation ? 0.32 : isSpinning ? 0.55 : 0.7,
-            repeat: isSpinning ? Infinity : 0,
-          }}
+          className="flex flex-1 relative z-0 overflow-hidden bg-[#060504]"
         >
+          {(isSpinning || reel3Anticipation) && (
+            <motion.div
+              aria-hidden="true"
+              className="absolute inset-0 pointer-events-none z-20"
+              style={{
+                boxShadow: reel3Anticipation
+                  ? "inset 0px 0px 40px rgba(255,140,25,0.88)"
+                  : "inset 0px 0px 24px rgba(236,168,35,0.55)",
+              }}
+              animate={{ opacity: reel3Anticipation ? [0.45, 1, 0.45] : [0.35, 0.85, 0.35] }}
+              transition={{
+                duration: reel3Anticipation ? 0.32 : 0.55,
+                repeat: Infinity,
+                ease: "easeInOut",
+              }}
+            />
+          )}
           {([
             [grid[0], grid[3], grid[6]],
             [grid[1], grid[4], grid[7]],
@@ -417,7 +423,7 @@ const Game: React.FC<SlotMachineProps> = ({
                       strokeWidth="12"
                       strokeLinecap="round"
                       strokeOpacity="0.45"
-                      filter="url(#slotGoldGlow)"
+                      filter={skipSvgFilters ? undefined : "url(#slotGoldGlow)"}
                       initial={{ pathLength: 0, opacity: 0 }}
                       animate={{ pathLength: 1, opacity: 1 }}
                       transition={{ duration: 0.32, delay: idx * 0.06 }}
@@ -430,7 +436,7 @@ const Game: React.FC<SlotMachineProps> = ({
                       stroke={g.color}
                       strokeWidth="4.8"
                       strokeLinecap="round"
-                      filter="url(#slotGoldGlow)"
+                      filter={skipSvgFilters ? undefined : "url(#slotGoldGlow)"}
                       initial={{ pathLength: 0 }}
                       animate={{ pathLength: 1 }}
                       transition={{ duration: 0.32, delay: idx * 0.06 }}
@@ -510,7 +516,7 @@ const Game: React.FC<SlotMachineProps> = ({
               );
             })}
           </AnimatePresence>
-        </motion.div>
+        </div>
 
         {renderColumnPillar("right")}
 

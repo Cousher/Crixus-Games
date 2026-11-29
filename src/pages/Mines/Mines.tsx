@@ -1523,14 +1523,14 @@ const Mines = () => {
 
             {/* Animated Flickering Torch Glows on Left & Right Hypogeum Arches */}
             <div
-              className="slot-brazier-flame absolute left-[5%] top-[34%] w-36 h-36 rounded-full pointer-events-none blur-2xl"
+              className="slot-brazier-flame absolute left-[5%] top-[34%] w-52 h-52 rounded-full pointer-events-none"
               style={{
                 background:
                   "radial-gradient(circle, rgba(255,165,45,0.36) 0%, rgba(210,80,15,0.14) 55%, transparent 75%)",
               }}
             />
             <div
-              className="slot-brazier-flame absolute right-[5%] top-[34%] w-36 h-36 rounded-full pointer-events-none blur-2xl"
+              className="slot-brazier-flame absolute right-[5%] top-[34%] w-52 h-52 rounded-full pointer-events-none"
               style={{
                 animationDelay: "0.3s",
                 background:
@@ -1591,7 +1591,7 @@ const Mines = () => {
             {/* Live Multiplier Telemetry HUD */}
             <div className="relative z-10 grid grid-cols-3 gap-2 sm:gap-3 w-full max-w-[540px] mx-auto">
               <div
-                className={`rounded-xl px-2.5 sm:px-3 py-2 border backdrop-blur-md flex flex-col items-center justify-center transition-all ${
+                className={`rounded-xl px-2.5 sm:px-3 py-2 border md:backdrop-blur-md flex flex-col items-center justify-center transition-all ${
                   inRound && game && game.revealed.length > 0
                     ? "bg-[#1e170a]/92 border-[#ffd966]/75 shadow-[0_0_20px_rgba(212,175,55,0.28)]"
                     : "bg-[#0e0b08]/88 border-[#382b17]"
@@ -1611,7 +1611,7 @@ const Mines = () => {
                 </span>
               </div>
 
-              <div className="rounded-xl px-2.5 sm:px-3 py-2 bg-[#0e0b08]/88 border border-[#382b17] backdrop-blur-md flex flex-col items-center justify-center">
+              <div className="rounded-xl px-2.5 sm:px-3 py-2 bg-[#0e0b08]/88 border border-[#382b17] md:backdrop-blur-md flex flex-col items-center justify-center">
                 <span className="text-[9px] sm:text-[10px] uppercase tracking-[0.16em] text-[#a59574] font-bold truncate">
                   {t("mines.next")} ·{" "}
                   <span className="text-emerald-300">+${nextTileProfitDelta.toFixed(0)}</span>
@@ -1622,7 +1622,7 @@ const Mines = () => {
               </div>
 
               <div
-                className={`rounded-xl px-2.5 sm:px-3 py-2 border backdrop-blur-md flex flex-col items-center justify-center transition-all ${
+                className={`rounded-xl px-2.5 sm:px-3 py-2 border md:backdrop-blur-md flex flex-col items-center justify-center transition-all ${
                   (inRound && game && game.revealed.length > 0) || lastResult?.type === "cashout"
                     ? "bg-[#0a2117]/92 border-emerald-400/70 shadow-[0_0_20px_rgba(16,185,129,0.3)]"
                     : "bg-[#0e0b08]/88 border-[#382b17]"
@@ -1698,7 +1698,7 @@ const Mines = () => {
                           ? `Auto-cobrar al revelar gema #${item.step} (x${item.multiplier.toFixed(2)})`
                           : `Auto-cashout at gem #${item.step} (x${item.multiplier.toFixed(2)})`
                       }
-                      className={`shrink-0 px-2.5 py-1 rounded-lg border font-mono text-[10px] sm:text-[11px] flex items-center gap-1.5 transition-all backdrop-blur-sm cursor-pointer ${
+                      className={`shrink-0 px-2.5 py-1 rounded-lg border font-mono text-[10px] sm:text-[11px] flex items-center gap-1.5 transition-all md:backdrop-blur-sm cursor-pointer ${
                         completed
                           ? "bg-emerald-950/88 border-emerald-400/75 text-emerald-200 shadow-[0_0_10px_rgba(16,185,129,0.32)]"
                           : isTarget
@@ -1727,7 +1727,7 @@ const Mines = () => {
                   : { x: 0, y: 0 }
               }
               transition={{ duration: 0.45 }}
-              className={`relative z-10 w-full max-w-[520px] mx-auto bg-gradient-to-b from-[#261c0e]/94 via-[#140f09]/96 to-[#0a0805]/96 backdrop-blur-sm p-3 sm:p-4 rounded-2xl sm:rounded-3xl border-2 transition-colors duration-300 shadow-[inset_0_0_48px_rgba(0,0,0,0.96),0_24px_54px_rgba(0,0,0,0.88)] ${
+              className={`relative z-10 w-full max-w-[520px] mx-auto bg-gradient-to-b from-[#261c0e]/94 via-[#140f09]/96 to-[#0a0805]/96 md:backdrop-blur-sm p-3 sm:p-4 rounded-2xl sm:rounded-3xl border-2 transition-colors duration-300 shadow-[inset_0_0_48px_rgba(0,0,0,0.96),0_24px_54px_rgba(0,0,0,0.88)] ${
                 lastResult?.type === "boom"
                   ? "border-[#ef4444]/85 shadow-[0_0_48px_rgba(220,38,38,0.42),inset_0_0_48px_rgba(0,0,0,0.96)]"
                   : lastResult?.type === "cashout"
@@ -1777,7 +1777,7 @@ const Mines = () => {
                     animate={{ opacity: 1 }}
                     exit={{ opacity: 0 }}
                     onClick={() => setShowVictoryCard(false)}
-                    className="absolute inset-0 z-40 rounded-2xl sm:rounded-3xl bg-black/55 backdrop-blur-[2px] flex items-center justify-center p-4 cursor-pointer"
+                    className="absolute inset-0 z-40 rounded-2xl sm:rounded-3xl bg-black/55 md:backdrop-blur-[2px] flex items-center justify-center p-4 cursor-pointer"
                   >
                     <motion.div
                       initial={{ scale: 0.65, y: 16, opacity: 0 }}
@@ -1859,7 +1859,7 @@ const Mines = () => {
                   initial={{ opacity: 0, y: 8, scale: 0.97 }}
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0 }}
-                  className={`relative z-10 w-full max-w-[520px] mx-auto rounded-xl px-4 py-2.5 border backdrop-blur-md text-center font-black uppercase tracking-wider text-xs sm:text-sm flex items-center justify-center gap-2 ${
+                  className={`relative z-10 w-full max-w-[520px] mx-auto rounded-xl px-4 py-2.5 border md:backdrop-blur-md text-center font-black uppercase tracking-wider text-xs sm:text-sm flex items-center justify-center gap-2 ${
                     lastResult.type === "boom"
                       ? "bg-gradient-to-r from-[#2e0b0e]/95 via-[#491116]/95 to-[#2e0b0e]/95 border-[#ef4444]/75 text-[#ffb8be] shadow-[0_0_24px_rgba(220,38,38,0.3)]"
                       : "bg-gradient-to-r from-[#10261b]/95 via-[#183828]/95 to-[#10261b]/95 border-emerald-400/75 text-emerald-200 shadow-[0_0_24px_rgba(16,185,129,0.28)]"
@@ -1888,7 +1888,7 @@ const Mines = () => {
 
             {/* Cryptographic Provably Fair Strip with 1-Click Client SHA-256 Verifier */}
             {(displayHash || lastSeed) && (
-              <div className="relative z-10 w-full max-w-[520px] mx-auto rounded-xl bg-[#0c0907]/90 backdrop-blur-md border border-[#362a18] px-3.5 py-2.5 flex flex-col gap-1.5 text-[11px] text-[#9b8d6f]">
+              <div className="relative z-10 w-full max-w-[520px] mx-auto rounded-xl bg-[#0c0907]/90 md:backdrop-blur-md border border-[#362a18] px-3.5 py-2.5 flex flex-col gap-1.5 text-[11px] text-[#9b8d6f]">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-1.5 text-[#cbb88b] font-bold uppercase tracking-widest text-[10px]">
                     <FaShieldAlt className="text-[#d4af37]" />

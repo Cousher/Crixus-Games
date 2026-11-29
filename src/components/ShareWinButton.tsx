@@ -126,7 +126,7 @@ const ShareWinButton: React.FC<ShareWinButtonProps> = ({
               e.stopPropagation();
               setOpen(false);
             }}
-            className="fixed inset-0 z-[80] flex items-center justify-center bg-black/80 backdrop-blur-md p-4"
+            className="fixed inset-0 z-[80] flex items-center justify-center bg-black/80 md:backdrop-blur-md p-4"
           >
             <div
               onClick={(e) => e.stopPropagation()}

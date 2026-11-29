@@ -501,14 +501,14 @@ const Slots = () => {
 
           {/* Flickering Warm Torchlight Auras synced over the Twin Roman Fire Braziers */}
           <div
-            className="slot-brazier-flame absolute left-[17%] top-[44%] w-40 h-40 rounded-full pointer-events-none blur-2xl"
+            className="slot-brazier-flame absolute left-[17%] top-[44%] w-48 h-48 rounded-full pointer-events-none"
             style={{
               background:
                 "radial-gradient(circle, rgba(255,175,50,0.34) 0%, rgba(220,90,15,0.12) 55%, transparent 75%)",
             }}
           />
           <div
-            className="slot-brazier-flame absolute right-[17%] top-[44%] w-40 h-40 rounded-full pointer-events-none blur-2xl"
+            className="slot-brazier-flame absolute right-[17%] top-[44%] w-48 h-48 rounded-full pointer-events-none"
             style={{
               animationDelay: "0.28s",
               background:
@@ -582,7 +582,7 @@ const Slots = () => {
               </div>
 
               {/* Heavy Gilded Bronze Cabinet Chassis */}
-              <div className="w-full bg-gradient-to-b from-[#2f2312]/96 via-[#1c150c]/96 to-[#100c07]/96 backdrop-blur-sm rounded-[1.85rem] p-3 sm:p-5 shadow-[0_32px_75px_rgba(0,0,0,0.94),0_0_40px_rgba(212,175,55,0.14),inset_0_2px_4px_rgba(255,233,168,0.18)] border-2 border-[#d4af37]/75 relative">
+              <div className="w-full bg-gradient-to-b from-[#2f2312]/96 via-[#1c150c]/96 to-[#100c07]/96 md:backdrop-blur-sm rounded-[1.85rem] p-3 sm:p-5 shadow-[0_32px_75px_rgba(0,0,0,0.94),0_0_40px_rgba(212,175,55,0.14),inset_0_2px_4px_rgba(255,233,168,0.18)] border-2 border-[#d4af37]/75 relative">
                 {/* Metallic Inner Bezel Housing Reels */}
                 <div className="w-full bg-[#070604] rounded-2xl p-2 sm:p-3 border-[4px] border-[#493616] shadow-[inset_0_0_42px_rgba(0,0,0,1),0_0_20px_rgba(212,175,55,0.22)] relative">
                   <Game
@@ -777,7 +777,7 @@ const Slots = () => {
                             initial={{ opacity: 0, y: 8, scale: 0.94 }}
                             animate={{ opacity: 1, y: 0, scale: 1 }}
                             exit={{ opacity: 0, y: 6, scale: 0.94 }}
-                            className="absolute bottom-14 left-0 z-40 w-44 rounded-xl bg-[#140f09]/98 border border-[#d4af37]/65 p-2 shadow-[0_14px_36px_rgba(0,0,0,0.95)] backdrop-blur-md"
+                            className="absolute bottom-14 left-0 z-40 w-44 rounded-xl bg-[#140f09]/98 border border-[#d4af37]/65 p-2 shadow-[0_14px_36px_rgba(0,0,0,0.95)] md:backdrop-blur-md"
                           >
                             <div className="text-[9px] font-black uppercase tracking-[0.18em] text-[#a59574] px-1 mb-1.5">
                               {es ? "Giros Automáticos" : "Autoplay Spins"}

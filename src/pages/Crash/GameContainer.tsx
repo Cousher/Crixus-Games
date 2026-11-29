@@ -110,14 +110,16 @@ const GameContainer: React.FC<GameContainerProps> = React.memo(
                                 style={{ animationDuration: `${bgDuration}s` }}
                             >
                                 <img
-                                    src="/images/crash/arena_sky.jpg"
+                                    src="/images/crash/arena_sky.webp"
                                     alt=""
+                                    decoding="async"
                                     className="h-full w-1/2 object-cover object-bottom select-none"
                                     draggable={false}
                                 />
                                 <img
-                                    src="/images/crash/arena_sky.jpg"
+                                    src="/images/crash/arena_sky.webp"
                                     alt=""
+                                    decoding="async"
                                     className="h-full w-1/2 object-cover object-bottom select-none -scale-x-100"
                                     draggable={false}
                                 />
@@ -178,8 +180,9 @@ const GameContainer: React.FC<GameContainerProps> = React.memo(
                                 }`}
                             >
                                 <img
-                                    src="/images/crash/gold_shield.png"
+                                    src="/images/crash/gold_shield.webp"
                                     alt=""
+                                    decoding="async"
                                     draggable={false}
                                     className="absolute inset-0 w-full h-full select-none transition-[filter] duration-500"
                                     style={{
@@ -250,11 +253,15 @@ const GameContainer: React.FC<GameContainerProps> = React.memo(
                             }}
                         >
                             {phase === "flying" && (
-                                <div className="absolute -left-4 top-1/2 h-12 w-20 -translate-y-1/4 rounded-full bg-orange-500/65 blur-xl animate-pulse" />
+                                <div
+                                    className="absolute -left-5 top-1/2 h-16 w-24 -translate-y-1/4 rounded-full animate-pulse pointer-events-none"
+                                    style={{ background: "radial-gradient(circle, rgba(249,115,22,0.7) 0%, rgba(249,115,22,0) 70%)" }}
+                                />
                             )}
                             <img
-                                src="/images/crash/chariot_sprite.png"
+                                src="/images/crash/chariot_sprite.webp"
                                 alt="Crixus Chariot"
+                                decoding="async"
                                 draggable={false}
                                 className="crash-float relative w-full select-none drop-shadow-[0_10px_18px_rgba(0,0,0,0.75)]"
                             />
@@ -272,9 +279,10 @@ const GameContainer: React.FC<GameContainerProps> = React.memo(
                                     exit={{ opacity: 0 }}
                                     transition={{ duration: 1.1, ease: "easeOut" }}
                                 >
-                                    <div className="absolute inset-0 rounded-full bg-red-600/90 blur-xl" />
-                                    <div className="absolute inset-[18%] rounded-full bg-orange-400 blur-lg" />
-                                    <div className="absolute inset-[36%] rounded-full bg-yellow-200 blur-md" />
+                                    <div
+                                        className="absolute inset-0 rounded-full"
+                                        style={{ background: "radial-gradient(circle, rgba(254,240,138,0.95) 0%, rgba(251,146,60,0.85) 35%, rgba(220,38,38,0.7) 65%, transparent 75%)" }}
+                                    />
                                 </motion.div>
                             )}
                         </AnimatePresence>

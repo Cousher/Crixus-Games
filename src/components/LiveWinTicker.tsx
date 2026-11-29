@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { FaBolt, FaCrown, FaDice, FaFire, FaGem, FaRocket, FaCoins, FaWind, FaPaw } from "react-icons/fa";
-import { GiCrossedSwords } from "react-icons/gi";
+import { FaBolt, FaCrown, FaDice, FaFire, FaGem, FaRocket, FaCoins, FaWind, FaPaw, FaCompactDisc } from "react-icons/fa";
+import { GiCrossedSwords, GiPokerHand } from "react-icons/gi";
 import SocketConnection from "../services/socket";
 import { getLiveFeed } from "../services/games/DuelServices";
 import Monetary from "./Monetary";
@@ -63,6 +63,20 @@ const GAME_META: Record<
     to: "/slot",
     icon: <FaDice className="text-amber-400" />,
     accent: "border-amber-500/35",
+  },
+  roulette: {
+    es: "Ruleta",
+    en: "Roulette",
+    to: "/roulette",
+    icon: <FaCompactDisc className="text-red-400" />,
+    accent: "border-red-500/45",
+  },
+  poker: {
+    es: "Poker",
+    en: "Poker",
+    to: "/poker",
+    icon: <GiPokerHand className="text-emerald-400" />,
+    accent: "border-emerald-500/45",
   },
   coinflip: {
     es: "Cara o Cruz",

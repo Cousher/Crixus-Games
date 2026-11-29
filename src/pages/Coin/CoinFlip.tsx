@@ -540,14 +540,14 @@ const CoinFlip = () => {
 
               {/* Rival Faction Brazier Flickering Glows (Crimson Left vs Gold Right) */}
               <div
-                className="slot-brazier-flame absolute left-[12%] top-[44%] w-36 h-36 rounded-full pointer-events-none blur-2xl"
+                className="slot-brazier-flame absolute left-[12%] top-[44%] w-52 h-52 rounded-full pointer-events-none"
                 style={{
                   background:
                     "radial-gradient(circle, rgba(239,68,68,0.42) 0%, rgba(190,30,30,0.14) 55%, transparent 75%)",
                 }}
               />
               <div
-                className="slot-brazier-flame absolute right-[12%] top-[44%] w-36 h-36 rounded-full pointer-events-none blur-2xl"
+                className="slot-brazier-flame absolute right-[12%] top-[44%] w-52 h-52 rounded-full pointer-events-none"
                 style={{
                   animationDelay: "0.32s",
                   background:
@@ -674,13 +674,13 @@ const CoinFlip = () => {
               </AnimatePresence>
 
               {/* Corner Faction Crests */}
-              <div className="hidden sm:flex absolute left-5 top-5 items-center gap-2 px-2.5 py-1 rounded-full bg-black/45 backdrop-blur-sm border border-[#ef4444]/40 pointer-events-none z-20">
+              <div className="hidden sm:flex absolute left-5 top-5 items-center gap-2 px-2.5 py-1 rounded-full bg-black/45 md:backdrop-blur-sm border border-[#ef4444]/40 pointer-events-none z-20">
                 <img src={CARA_IMG} alt="" className="w-5 h-5 rounded-full ring-1 ring-[#ef4444]" />
                 <span className="text-[10px] font-black uppercase tracking-[0.2em] text-[#ff9ea5]">
                   {t("games.heads")}
                 </span>
               </div>
-              <div className="hidden sm:flex absolute right-5 top-5 items-center gap-2 px-2.5 py-1 rounded-full bg-black/45 backdrop-blur-sm border border-[#ffd966]/45 pointer-events-none z-20">
+              <div className="hidden sm:flex absolute right-5 top-5 items-center gap-2 px-2.5 py-1 rounded-full bg-black/45 md:backdrop-blur-sm border border-[#ffd966]/45 pointer-events-none z-20">
                 <span className="text-[10px] font-black uppercase tracking-[0.2em] text-[#ffe9a8]">
                   {t("games.tails")}
                 </span>
@@ -713,7 +713,7 @@ const CoinFlip = () => {
                     className="absolute bottom-4 inset-x-0 flex flex-col items-center gap-1.5 z-20 px-4 pointer-events-none"
                   >
                     <div
-                      className={`px-6 py-2 rounded-full border-2 bg-[#0d0a08]/92 backdrop-blur-md flex items-center gap-2.5 ${resultSide.border} ${resultSide.glow}`}
+                      className={`px-6 py-2 rounded-full border-2 bg-[#0d0a08]/92 md:backdrop-blur-md flex items-center gap-2.5 ${resultSide.border} ${resultSide.glow}`}
                     >
                       <img src={resultSide.img} alt="" className="w-6 h-6 rounded-full" />
                       <span className="font-black uppercase tracking-[0.18em] text-white text-sm sm:text-base">

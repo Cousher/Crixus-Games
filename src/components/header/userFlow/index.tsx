@@ -20,8 +20,11 @@ const UserFlow: React.FC = () => {
         {/* Imperial Brand Header */}
         <div className="flex flex-col items-center text-center gap-2">
           <img
-            src="/images/logo-crixus-v2.jpg"
+            src="/images/logo-crixus-v2.webp"
             alt="Crixus Games"
+            width={56}
+            height={56}
+            decoding="async"
             className="w-14 h-14 rounded-full object-cover border-2 border-[#d4af37]/70 shadow-[0_0_20px_rgba(212,175,55,0.4)]"
           />
           <div>

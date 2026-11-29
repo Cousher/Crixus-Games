@@ -10,14 +10,23 @@ interface GameListingProps {
 type Badge = "hot" | "live" | "new";
 
 const games: { id: string; title: string; tkey: string; image: string; link: string; badge?: Badge; taglineKey: string }[] = [
+    { id: "poker", title: "Poker Texas Hold'em", tkey: "nav.poker", image: "/images/tiles/poker_v2.webp", link: "/poker", badge: "live", taglineKey: "ux.tagPoker" },
+    { id: "roulette", title: "Ruleta Imperial", tkey: "nav.roulette", image: "/images/tiles/roulette_v2.webp", link: "/roulette", badge: "new", taglineKey: "ux.tagRoulette" },
+    { id: "slot", title: "Salón de Tragamonedas", tkey: "nav.slots", image: "/images/tiles/slot_v2.webp", link: "/slot?machine=cascade", badge: "hot", taglineKey: "ux.tagSlot" },
     { id: "caza", title: "Caza Imperial", tkey: "nav.caza", image: "/images/tiles/caza_v2.webp", link: "/caza", badge: "live", taglineKey: "ux.tagCaza" },
     { id: "balloon", title: "Globo Imperial", tkey: "nav.balloon", image: "/images/tiles/balloon_v2.webp", link: "/balloon", badge: "new", taglineKey: "ux.tagBalloon" },
     { id: "road", title: "Gladiator Road", tkey: "nav.road", image: "/images/tiles/road_v2.webp", link: "/road", badge: "live", taglineKey: "ux.tagRoad" },
     { id: "crash", title: "Crash", tkey: "nav.crash", image: "/images/tiles/crash_v2.webp", link: "/crash", badge: "hot", taglineKey: "ux.tagCrash" },
-    { id: "slot", title: "Slot", tkey: "nav.slots", image: "/images/tiles/slot_v2.webp", link: "/slot", badge: "hot", taglineKey: "ux.tagSlot" },
     { id: "mines", title: "Mines", tkey: "nav.mines", image: "/images/tiles/mines_v2.webp", link: "/mines", badge: "hot", taglineKey: "ux.tagMines" },
     { id: "coinflip", title: "CoinFlip", tkey: "nav.coinflip", image: "/images/tiles/coinflip_v2.webp", link: "/coinflip", badge: "live", taglineKey: "ux.tagCoin" },
     { id: "upgrade", title: "Upgrade", tkey: "nav.upgrade", image: "/images/tiles/upgrade_v2.webp", link: "/upgrade", taglineKey: "ux.tagUpgrade" },
+];
+
+const slotShortcuts = [
+    { id: "cascade", to: "/slot?machine=cascade", es: "⚡ Trueno de Júpiter (6×5 Cascada)", en: "⚡ Jupiter's Thunder (6×5 Cascade)" },
+    { id: "video5x3", to: "/slot?machine=video5x3", es: "🦅 Águila de Roma (5×3 · 20 Líneas)", en: "🦅 Eagle of Rome (5×3 · 20 Lines)" },
+    { id: "holdwin", to: "/slot?machine=holdwin", es: "🏆 Oro del Imperio (Hold & Win 500×)", en: "🏆 Empire Gold (Hold & Win 500×)" },
+    { id: "classic", to: "/slot", es: "🎰 Fortuna del Coliseo (3×3 Clásico)", en: "🎰 Colosseum Fortune (3×3 Classic)" },
 ];
 
 const badgeStyles: Record<Badge, string> = {
@@ -42,7 +51,7 @@ const GameListing: React.FC<GameListingProps> = ({ name, description }) => {
                             : "Choose your arena challenge · Provably Fair and mobile optimized")
                     }
                 />
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5 sm:gap-5 w-full">
+                <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-5 gap-3.5 sm:gap-5 w-full">
                     {games.map((item, i) => (
                         <Link
                             to={item.link}
@@ -81,6 +90,24 @@ const GameListing: React.FC<GameListingProps> = ({ name, description }) => {
                             </div>
                         </Link>
                     ))}
+                </div>
+
+                {/* Direct Slot Salon Machine Shortcuts */}
+                <div className="w-full mt-6 rounded-2xl border border-[#d4af37]/30 bg-[#120e0a]/90 p-3 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <span className="text-[11px] font-black uppercase tracking-[0.18em] text-[#ffd966] shrink-0">
+                        {es ? "Salón de Tragamonedas:" : "Slot Machines Salon:"}
+                    </span>
+                    <div className="flex flex-wrap items-center gap-2">
+                        {slotShortcuts.map((s) => (
+                            <Link
+                                key={s.id}
+                                to={s.to}
+                                className="px-3 py-1.5 rounded-xl bg-[#1a140d] hover:bg-[#2a1f10] border border-[#d4af37]/35 hover:border-[#ffd966] text-[11px] sm:text-xs font-bold text-[#ffe9a8] transition-colors"
+                            >
+                                {es ? s.es : s.en}
+                            </Link>
+                        ))}
+                    </div>
                 </div>
             </div>
         </section>

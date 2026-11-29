@@ -424,14 +424,14 @@ const DuelPage: React.FC = () => {
 
             {/* Crimson Left vs Molten-Gold Right Torch Flickers */}
             <div
-              className="slot-brazier-flame absolute left-[8%] top-[44%] w-40 h-40 rounded-full pointer-events-none blur-2xl"
+              className="slot-brazier-flame absolute left-[8%] top-[44%] w-48 h-48 rounded-full pointer-events-none"
               style={{
                 background:
                   "radial-gradient(circle, rgba(239,68,68,0.44) 0%, rgba(185,28,28,0.14) 55%, transparent 75%)",
               }}
             />
             <div
-              className="slot-brazier-flame absolute right-[8%] top-[44%] w-40 h-40 rounded-full pointer-events-none blur-2xl"
+              className="slot-brazier-flame absolute right-[8%] top-[44%] w-48 h-48 rounded-full pointer-events-none"
               style={{
                 animationDelay: "0.3s",
                 background:
@@ -499,7 +499,7 @@ const DuelPage: React.FC = () => {
                   <>
                     {/* Top Match Info Pills */}
                     <div className="flex flex-wrap items-center justify-center gap-2.5">
-                      <span className="px-3.5 py-1 rounded-full bg-[#0e0b08]/90 backdrop-blur-md border border-[#d4af37]/40 text-xs font-mono font-black text-[#e6ca6a]">
+                      <span className="px-3.5 py-1 rounded-full bg-[#0e0b08]/90 md:backdrop-blur-md border border-[#d4af37]/40 text-xs font-mono font-black text-[#e6ca6a]">
                         #{duel.code}
                       </span>
                       <span className="px-4 py-1 rounded-full bg-gradient-to-r from-[#2c200b]/95 via-[#3d2d0f]/95 to-[#2c200b]/95 border border-[#ffd966]/70 text-xs sm:text-sm font-black text-[#fff4cc] shadow-[0_0_20px_rgba(212,175,55,0.3)]">
@@ -526,7 +526,7 @@ const DuelPage: React.FC = () => {
                             : { scale: 1 }
                         }
                         transition={{ duration: 1.6, repeat: creatorWon ? Infinity : 0 }}
-                        className={`relative rounded-2xl p-5 border-2 text-center flex flex-col items-center gap-2.5 backdrop-blur-md transition-all overflow-hidden ${
+                        className={`relative rounded-2xl p-5 border-2 text-center flex flex-col items-center gap-2.5 md:backdrop-blur-md transition-all overflow-hidden ${
                           creatorWon && !spinning
                             ? "bg-gradient-to-b from-[#33240b]/95 via-[#1c1407]/95 to-[#100c05]/95 border-[#ffe28a] shadow-[0_0_40px_rgba(255,215,0,0.45)]"
                             : opponentWon && !spinning
@@ -661,7 +661,7 @@ const DuelPage: React.FC = () => {
                             : { scale: 1 }
                         }
                         transition={{ duration: 1.6, repeat: opponentWon ? Infinity : 0 }}
-                        className={`relative rounded-2xl p-5 border-2 text-center flex flex-col items-center gap-2.5 backdrop-blur-md transition-all overflow-hidden ${
+                        className={`relative rounded-2xl p-5 border-2 text-center flex flex-col items-center gap-2.5 md:backdrop-blur-md transition-all overflow-hidden ${
                           opponentWon && !spinning
                             ? "bg-gradient-to-b from-[#33240b]/95 via-[#1c1407]/95 to-[#100c05]/95 border-[#ffe28a] shadow-[0_0_40px_rgba(255,215,0,0.45)]"
                             : creatorWon && !spinning
@@ -720,7 +720,7 @@ const DuelPage: React.FC = () => {
 
                     {/* Actions Area */}
                     {duel.status === "open" && (
-                      <div className="w-full max-w-[560px] rounded-2xl bg-[#110d08]/88 backdrop-blur-md border border-[#d4af37]/35 p-4 sm:p-5 flex flex-col items-center gap-3">
+                      <div className="w-full max-w-[560px] rounded-2xl bg-[#110d08]/88 md:backdrop-blur-md border border-[#d4af37]/35 p-4 sm:p-5 flex flex-col items-center gap-3">
                         {isCreator ? (
                           <>
                             <p className="text-xs sm:text-sm text-[#d8ccb2] text-center">
@@ -846,7 +846,7 @@ const DuelPage: React.FC = () => {
               <div className="relative z-10 p-4 sm:p-8 flex flex-col gap-6">
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
                   {/* Card 1: Pick Side + Live Preview */}
-                  <div className="rounded-2xl bg-[#110d09]/90 backdrop-blur-md border border-[#d4af37]/35 p-5 flex flex-col gap-4 shadow-[0_18px_40px_rgba(0,0,0,0.75)]">
+                  <div className="rounded-2xl bg-[#110d09]/90 md:backdrop-blur-md border border-[#d4af37]/35 p-5 flex flex-col gap-4 shadow-[0_18px_40px_rgba(0,0,0,0.75)]">
                     <span className="text-xs uppercase tracking-[0.2em] text-[#ffe9a8] font-black">
                       {es ? "1. Elegí tu facción en la moneda" : "1. Choose your coin faction"}
                     </span>
@@ -927,7 +927,7 @@ const DuelPage: React.FC = () => {
                   </div>
 
                   {/* Card 2: Stake & Create CTA */}
-                  <div className="rounded-2xl bg-[#110d09]/90 backdrop-blur-md border border-[#d4af37]/35 p-5 flex flex-col gap-3.5 shadow-[0_18px_40px_rgba(0,0,0,0.75)]">
+                  <div className="rounded-2xl bg-[#110d09]/90 md:backdrop-blur-md border border-[#d4af37]/35 p-5 flex flex-col gap-3.5 shadow-[0_18px_40px_rgba(0,0,0,0.75)]">
                     <div className="flex items-center justify-between">
                       <span className="text-xs uppercase tracking-[0.2em] text-[#ffe9a8] font-black flex items-center gap-1.5">
                         <FaCoins className="text-[#d4af37]" />

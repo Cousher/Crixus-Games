@@ -99,7 +99,7 @@ const BigWinAlert: React.FC<BigWinAlertProps> = ({ value, betAmount = 1, onClose
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
         onClick={onClose}
-        className="fixed inset-0 z-50 flex items-center justify-center bg-black/82 backdrop-blur-md p-4 cursor-pointer select-none overflow-hidden"
+        className="fixed inset-0 z-50 flex items-center justify-center bg-black/82 md:backdrop-blur-md p-4 cursor-pointer select-none overflow-hidden"
       >
         {/* Rotating Imperial Golden Sunburst */}
         <motion.div

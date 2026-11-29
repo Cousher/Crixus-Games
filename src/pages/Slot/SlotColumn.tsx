@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import {
   CELL_HEIGHT,
@@ -73,8 +73,15 @@ const SlotColumn: React.FC<SlotColumnProps> = ({
   );
   const [isMovingFast, setIsMovingFast] = useState(false);
   const [justLanded, setJustLanded] = useState(false);
+  const [skipMotionBlur] = useState<boolean>(() =>
+    typeof window !== "undefined"
+      ? window.matchMedia?.("(pointer: coarse)").matches || window.innerWidth < 768
+      : false
+  );
 
   const trackRef = useRef<HTMLDivElement | null>(null);
+  const rafIdRef = useRef<number>(0);
+  const lastTimeRef = useRef<number>(0);
   const phaseRef = useRef<ReelPhase>("idle");
   const posYRef = useRef<number>(REST_TOP_Y);
   const phaseStartRef = useRef<number>(0);
@@ -119,59 +126,24 @@ const SlotColumn: React.FC<SlotColumnProps> = ({
     }
   }, [resultReady, targetSymbols]);
 
-  // Trigger a new spin whenever spinId increments
-  useEffect(() => {
-    if (spinId === prevSpinIdRef.current) return;
-    prevSpinIdRef.current = spinId;
-
-    const prevShown = displayedRef.current;
-    const nextStrip = buildStrip(targetRef.current, prevShown);
-    setStrip(nextStrip);
-
-    // Position seamlessly at REST_BOTTOM_Y so previously visible symbols wind up & plunge naturally
-    posYRef.current = REST_BOTTOM_Y;
-    if (trackRef.current) {
-      trackRef.current.style.transform = `translate3d(0, ${REST_BOTTOM_Y}px, 0)`;
-    }
-
-    phaseRef.current = "kickback";
-    phaseStartRef.current = performance.now() + columnIndex * (turboRef.current ? 30 : 65);
-    resultReadyAtRef.current = resultReady ? performance.now() : null;
-    slamTriggeredRef.current = false;
-    stopCallbackFiredRef.current = false;
-    setJustLanded(false);
-    setIsMovingFast(false);
-  }, [spinId, columnIndex, resultReady]);
-
-  // Instant Slam-Stop when player taps Spin / Spacebar mid-spin
-  useEffect(() => {
-    if (slamStopSeq === prevSlamSeqRef.current) return;
-    prevSlamSeqRef.current = slamStopSeq;
-    if (phaseRef.current === "kickback" || phaseRef.current === "cruise") {
-      slamTriggeredRef.current = true;
-    }
-  }, [slamStopSeq]);
-
-  // Frame initial resting symbols [1, 2, 3] cleanly on mount
-  useEffect(() => {
-    if (trackRef.current && phaseRef.current === "idle") {
-      trackRef.current.style.transform = `translate3d(0, ${REST_TOP_Y}px, 0)`;
-    }
-  }, []);
-
-  // 60fps physical reel cylinder solver (zero React re-renders during cruise & settle)
-  useEffect(() => {
-    let rafId = 0;
-    let lastTime = performance.now();
+  // Auto-hibernating 60fps physical reel cylinder solver (0% CPU when idle, 0 React re-renders during spin)
+  const ensureLoopRunning = useCallback(() => {
+    if (rafIdRef.current !== 0) return;
+    lastTimeRef.current = performance.now();
 
     const step = (now: number) => {
-      const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
-      lastTime = now;
+      const dt = Math.min(0.05, Math.max(0.001, (now - lastTimeRef.current) / 1000));
+      lastTimeRef.current = now;
 
       const phase = phaseRef.current;
       const el = trackRef.current;
 
-      if (el && phase !== "idle") {
+      if (phase === "idle") {
+        rafIdRef.current = 0;
+        return;
+      }
+
+      if (el) {
         if (phase === "kickback") {
           const elapsed = now - phaseStartRef.current;
           if (elapsed < 0) {
@@ -250,16 +222,67 @@ const SlotColumn: React.FC<SlotColumnProps> = ({
               const hasWild = targetRef.current.includes("wild");
               onStoppedRef.current(columnIndex, hasWild);
             }
+            rafIdRef.current = 0;
+            return;
           }
         }
       }
 
-      rafId = requestAnimationFrame(step);
+      rafIdRef.current = requestAnimationFrame(step);
     };
 
-    rafId = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(rafId);
+    rafIdRef.current = requestAnimationFrame(step);
   }, [columnIndex]);
+
+  useEffect(() => {
+    return () => {
+      if (rafIdRef.current !== 0) {
+        cancelAnimationFrame(rafIdRef.current);
+        rafIdRef.current = 0;
+      }
+    };
+  }, []);
+
+  // Trigger a new spin whenever spinId increments
+  useEffect(() => {
+    if (spinId === prevSpinIdRef.current) return;
+    prevSpinIdRef.current = spinId;
+
+    const prevShown = displayedRef.current;
+    const nextStrip = buildStrip(targetRef.current, prevShown);
+    setStrip(nextStrip);
+
+    // Position seamlessly at REST_BOTTOM_Y so previously visible symbols wind up & plunge naturally
+    posYRef.current = REST_BOTTOM_Y;
+    if (trackRef.current) {
+      trackRef.current.style.transform = `translate3d(0, ${REST_BOTTOM_Y}px, 0)`;
+    }
+
+    phaseRef.current = "kickback";
+    phaseStartRef.current = performance.now() + columnIndex * (turboRef.current ? 30 : 65);
+    resultReadyAtRef.current = resultReady ? performance.now() : null;
+    slamTriggeredRef.current = false;
+    stopCallbackFiredRef.current = false;
+    setJustLanded(false);
+    setIsMovingFast(false);
+    ensureLoopRunning();
+  }, [spinId, columnIndex, resultReady, ensureLoopRunning]);
+
+  // Instant Slam-Stop when player taps Spin / Spacebar mid-spin
+  useEffect(() => {
+    if (slamStopSeq === prevSlamSeqRef.current) return;
+    prevSlamSeqRef.current = slamStopSeq;
+    if (phaseRef.current === "kickback" || phaseRef.current === "cruise") {
+      slamTriggeredRef.current = true;
+    }
+  }, [slamStopSeq]);
+
+  // Frame initial resting symbols [1, 2, 3] cleanly on mount
+  useEffect(() => {
+    if (trackRef.current && phaseRef.current === "idle") {
+      trackRef.current.style.transform = `translate3d(0, ${REST_TOP_Y}px, 0)`;
+    }
+  }, []);
 
   useEffect(() => {
     if (!justLanded) return;
@@ -299,12 +322,12 @@ const SlotColumn: React.FC<SlotColumnProps> = ({
         />
       )}
 
-      {/* GPU-composited physical reel track */}
+      {/* GPU-composited physical reel track (skip expensive SVG blur filter on coarse/mobile GPUs) */}
       <div
         ref={trackRef}
         className="will-change-transform w-full"
         style={{
-          filter: isMovingFast ? "url(#slotVerticalBlur)" : undefined,
+          filter: isMovingFast && !skipMotionBlur ? "url(#slotVerticalBlur)" : undefined,
         }}
       >
         {strip.map((symbolKey, idx) => {
@@ -329,25 +352,17 @@ const SlotColumn: React.FC<SlotColumnProps> = ({
                   isWin
                     ? {
                         scale: [1, 1.09, 1.02, 1.08, 1],
-                        filter: [
-                          "brightness(1.08)",
-                          "brightness(1.38)",
-                          "brightness(1.12)",
-                        ],
+                        opacity: 1,
                       }
                     : {
                         scale: isDimmed ? 0.91 : isPreview ? 1.04 : 1,
-                        filter: isDimmed
-                          ? "brightness(0.42) saturate(0.55)"
-                          : isPreview
-                          ? "brightness(1.18)"
-                          : "brightness(1)",
+                        opacity: isDimmed ? 0.44 : 1,
                       }
                 }
                 transition={
                   isWin
                     ? { duration: 1.05, repeat: Infinity, ease: "easeInOut" }
-                    : { duration: 0.28 }
+                    : { duration: 0.25 }
                 }
               >
                 {/* Inlaid Roman obsidian medallion tile */}
@@ -366,7 +381,7 @@ const SlotColumn: React.FC<SlotColumnProps> = ({
                   style={
                     isWin
                       ? {
-                          boxShadow: `0 0 26px ${spec.glow}, inset 0 0 14px rgba(255,245,200,0.5)`,
+                          boxShadow: `0 0 24px ${spec.glow}, inset 0 0 14px rgba(255,245,200,0.5)`,
                         }
                       : undefined
                   }
@@ -374,6 +389,7 @@ const SlotColumn: React.FC<SlotColumnProps> = ({
                   <img
                     src={spec.img}
                     alt={spec.es}
+                    decoding="async"
                     draggable={false}
                     className="w-full h-full object-cover select-none"
                   />

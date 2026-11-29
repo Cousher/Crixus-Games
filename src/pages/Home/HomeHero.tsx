@@ -51,7 +51,7 @@ const SLIDES: HeroSlide[] = [
     to: "/crash",
     bgStyle:
       "radial-gradient(60% 75% at 75% 45%, rgba(192,38,45,0.35), transparent 70%), linear-gradient(135deg, #120918 0%, #170d12 55%, #2a1012 100%)",
-    bgImg: "/images/crash/arena_sky.jpg",
+    bgImg: "/images/crash/arena_sky.webp",
     visual: "crash",
   },
   {
@@ -126,15 +126,20 @@ const HomeHero = () => {
     if (type === "road") {
       return (
         <div className="relative flex items-center justify-center w-full h-full">
-          <div className="absolute w-44 h-44 sm:w-60 sm:h-60 rounded-full bg-orange-500/25 blur-3xl pointer-events-none" />
+          <div
+            className="absolute w-52 h-52 sm:w-72 sm:h-72 rounded-full pointer-events-none"
+            style={{ background: "radial-gradient(circle, rgba(249,115,22,0.28) 0%, rgba(249,115,22,0) 70%)" }}
+          />
           <img
             src="/images/road/gladiator.webp"
             alt="Crixus Gladiator"
+            decoding="async"
             className="road-hero-idle relative z-20 w-36 h-36 sm:w-52 sm:h-52 md:w-60 md:h-60 object-contain drop-shadow-[0_14px_24px_rgba(0,0,0,0.85)]"
           />
           <img
             src="/images/cases/legendaria.webp"
             alt="Imperial Chest"
+            decoding="async"
             className="relative z-10 -ml-6 mt-12 w-24 h-24 sm:w-32 sm:h-32 object-contain drop-shadow-[0_12px_20px_rgba(255,215,0,0.45)]"
           />
         </div>
@@ -144,15 +149,20 @@ const HomeHero = () => {
     if (type === "crash") {
       return (
         <div className="relative flex items-center justify-center w-full h-full">
-          <div className="absolute w-48 h-48 sm:w-64 sm:h-64 rounded-full bg-[#d4af37]/25 blur-3xl pointer-events-none" />
+          <div
+            className="absolute w-56 h-56 sm:w-72 sm:h-72 rounded-full pointer-events-none"
+            style={{ background: "radial-gradient(circle, rgba(212,175,55,0.28) 0%, rgba(212,175,55,0) 70%)" }}
+          />
           <img
-            src="/images/crash/gold_shield.png"
+            src="/images/crash/gold_shield.webp"
             alt=""
+            decoding="async"
             className="absolute right-6 top-2 w-24 h-24 sm:w-32 sm:h-32 object-contain opacity-90 drop-shadow-[0_0_20px_rgba(212,175,55,0.55)]"
           />
           <img
-            src="/images/crash/chariot_sprite.png"
+            src="/images/crash/chariot_sprite.webp"
             alt="Crixus Crash"
+            decoding="async"
             className="crash-float relative z-20 w-44 sm:w-64 md:w-72 object-contain drop-shadow-[0_16px_26px_rgba(0,0,0,0.85)]"
           />
         </div>
@@ -161,20 +171,26 @@ const HomeHero = () => {
 
     return (
       <div className="relative flex items-center justify-center gap-2 sm:gap-3 w-full h-full">
-        <div className="absolute w-52 h-52 rounded-full bg-[#d4af37]/25 blur-3xl pointer-events-none" />
+        <div
+          className="absolute w-60 h-60 rounded-full pointer-events-none"
+          style={{ background: "radial-gradient(circle, rgba(212,175,55,0.28) 0%, rgba(212,175,55,0) 70%)" }}
+        />
         <img
           src="/images/slot/hakkero.webp"
           alt=""
+          decoding="async"
           className="w-20 h-20 sm:w-28 sm:h-28 rounded-2xl border-2 border-[#d4af37]/60 shadow-2xl -rotate-6 object-cover"
         />
         <img
           src="/images/slot/wild.webp"
           alt="Golden Lion Wild"
+          decoding="async"
           className="road-hero-idle relative z-20 w-28 h-28 sm:w-36 sm:h-36 rounded-2xl border-2 border-[#ffe9a8] shadow-[0_0_32px_rgba(255,215,0,0.55)] object-cover"
         />
         <img
           src="/images/slot/green.webp"
           alt=""
+          decoding="async"
           className="w-20 h-20 sm:w-28 sm:h-28 rounded-2xl border-2 border-[#d4af37]/60 shadow-2xl rotate-6 object-cover"
         />
       </div>

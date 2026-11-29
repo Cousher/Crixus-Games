@@ -4,8 +4,8 @@ import { useTranslation } from "react-i18next";
 import { toast } from "react-toastify";
 import { MdOutlineSell } from "react-icons/md";
 import { BsCoin } from "react-icons/bs";
-import { GiCrossedSwords, GiUpgrade, GiMineExplosion } from "react-icons/gi";
-import { FaGift, FaBars, FaDice, FaRocket, FaFire, FaWind, FaPaw } from "react-icons/fa";
+import { GiCrossedSwords, GiUpgrade, GiMineExplosion, GiPokerHand } from "react-icons/gi";
+import { FaGift, FaBars, FaDice, FaRocket, FaFire, FaWind, FaPaw, FaCompactDisc } from "react-icons/fa";
 import UserContext from "../../../UserContext";
 import { me } from "../../../services/auth/auth";
 import RightContent from "./RightContent";
@@ -71,11 +71,13 @@ const Navbar: React.FC<NavbarProps> = ({
   }, [isLogged, userData]);
 
   const gameLinks = [
-    { name: t("nav.caza"), path: "/caza", icon: <FaPaw className="text-sm" />, isNew: true },
+    { name: t("nav.poker"), path: "/poker", icon: <GiPokerHand className="text-base" />, isNew: true },
+    { name: t("nav.roulette"), path: "/roulette", icon: <FaCompactDisc className="text-sm" />, isNew: true },
+    { name: t("nav.slots"), path: "/slot", icon: <FaDice className="text-sm" />, isNew: true },
+    { name: t("nav.caza"), path: "/caza", icon: <FaPaw className="text-sm" /> },
     { name: t("nav.balloon"), path: "/balloon", icon: <FaWind className="text-sm" /> },
     { name: t("nav.road"), path: "/road", icon: <FaFire className="text-sm" /> },
     { name: t("nav.crash"), path: "/crash", icon: <FaRocket className="text-sm" /> },
-    { name: t("nav.slots"), path: "/slot", icon: <FaDice className="text-sm" /> },
     { name: t("nav.mines"), path: "/mines", icon: <GiMineExplosion className="text-base" /> },
     { name: t("nav.coinflip"), path: "/coinflip", icon: <BsCoin className="text-sm" /> },
     { name: es ? "Duelos 1v1" : "1v1 Duels", path: "/duel", icon: <GiCrossedSwords className="text-base" /> },
@@ -119,7 +121,7 @@ const Navbar: React.FC<NavbarProps> = ({
 
   return (
     <div className="w-full flex justify-center">
-      <nav className="w-full max-w-[1600px] rounded-2xl border border-[#d4af37]/35 bg-gradient-to-b from-[#1e1811]/95 via-[#15110c]/95 to-[#100d09]/95 backdrop-blur-md shadow-[0_14px_40px_rgba(0,0,0,0.75),inset_0_1px_0_rgba(255,233,168,0.12)] overflow-hidden">
+      <nav className="w-full max-w-[1600px] rounded-2xl border border-[#d4af37]/35 bg-gradient-to-b from-[#1e1811]/98 via-[#15110c]/98 to-[#100d09]/98 md:from-[#1e1811]/95 md:via-[#15110c]/95 md:to-[#100d09]/95 md:backdrop-blur-md shadow-[0_14px_40px_rgba(0,0,0,0.75),inset_0_1px_0_rgba(255,233,168,0.12)] overflow-hidden">
         {/* Top Imperial Accent Hairline */}
         <div className="w-full h-[2px] bg-gradient-to-r from-transparent via-[#d4af37]/75 to-transparent" />
 
@@ -138,12 +140,13 @@ const Navbar: React.FC<NavbarProps> = ({
 
             <Link to="/" className="flex items-center gap-2.5 shrink-0 group">
               <div className="relative shrink-0">
-                <div className="absolute inset-0 bg-[#d4af37] rounded-full blur-md opacity-30 group-hover:opacity-60 transition-opacity" />
+                <div className="hidden sm:block absolute inset-0 bg-[#d4af37] rounded-full blur-md opacity-30 group-hover:opacity-60 transition-opacity" />
                 <img
-                  src="/images/logo-crixus-v2.jpg"
+                  src="/images/logo-crixus-v2.webp"
                   alt="Crixus Games"
                   width={44}
                   height={44}
+                  decoding="async"
                   className="relative w-9 h-9 sm:w-11 sm:h-11 shrink-0 object-cover rounded-full border-2 border-[#d4af37]/65 shadow-[0_0_14px_rgba(212,175,55,0.45)] transition-transform duration-300 group-hover:scale-105"
                 />
               </div>

@@ -16,6 +16,8 @@ const mines = require("../games/mines");
 const road = require("../games/road");
 const balloon = require("../games/balloon");
 const duel = require("../games/duel");
+const roulette = require("../games/roulette");
+const slotMachines = require("../games/slotMachines");
 const { getRecentWins, recordLiveWin } = require("../utils/liveFeed");
 
 // Exports
@@ -141,7 +143,7 @@ module.exports = (io) => {
     res.status(result.status).json(result);
   });
 
-  // Spin the slot machine
+  // Spin the slot machine (Classic 3x3)
   router.post('/slots', isAuthenticated, gamesLimiter, async (req, res) => {
     const user = req.user;
 
@@ -152,6 +154,32 @@ module.exports = (io) => {
       res.json(result);
     } catch (error) {
       res.status(400).json({ message: error.message });
+    }
+  });
+
+  // Spin new AAA slot machines: cascade (6x5), video5x3 (20 lines), holdwin (5x3 jackpot)
+  router.post('/slots/spin', isAuthenticated, gamesLimiter, async (req, res) => {
+    try {
+      const { machine, betAmount, clientSeed } = req.body;
+      const result = await slotMachines.spinMachine(req.user._id, machine, betAmount, clientSeed, io);
+      res.status(result.status).json(result);
+    } catch (error) {
+      console.error(error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  // -------------------------------------------------------------------------
+  // European Roulette (Single-Zero 0..36, 97.30% RTP, Provably Fair — games/roulette.js)
+  // -------------------------------------------------------------------------
+  router.post('/roulette/spin', isAuthenticated, gamesLimiter, async (req, res) => {
+    try {
+      const { bets, clientSeed } = req.body;
+      const result = await roulette.spin(req.user._id, bets, clientSeed, io);
+      res.status(result.status).json(result);
+    } catch (error) {
+      console.error(error);
+      res.status(500).json({ message: "Internal server error" });
     }
   });
 

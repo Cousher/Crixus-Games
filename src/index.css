@@ -2,8 +2,6 @@
 @import "tailwindcss/components";
 @import "tailwindcss/utilities";
 
-@import url("https://fonts.googleapis.com/css2?family=Montserrat:wght@100;200;300;400;500;600;700;800;900&display=swap");
-
 @layer utilities {
   .notched {
     clip-path: polygon(0% 10px,
@@ -323,6 +321,16 @@ h1 {
   button:hover {
     border-color: #d4af37;
   }
+
+  button,
+  a,
+  [role="button"],
+  input[type="button"],
+  input[type="submit"],
+  select {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
 }
 
 input {
@@ -484,18 +492,26 @@ button:focus:not(:focus-visible) {
 .btn-shine::after{ content:""; position:absolute; top:0; left:0; width:45%; height:100%;
   background:linear-gradient(100deg, transparent, rgba(246,221,138,.55), transparent);
   transform:translateX(-150%) skewX(-20deg); pointer-events:none; }
-.btn-shine:hover::after{ animation:crixusShine .9s ease; }
 .card-rise{ animation:crixusFadeUp .5s ease both; }
-.card-hover{ transition: transform .25s ease, box-shadow .25s ease, filter .25s ease; }
-.card-hover:hover{ transform: translateY(-8px) scale(1.03);
-  box-shadow:0 12px 32px -6px rgba(212,175,55,.35), 0 0 0 1px rgba(212,175,55,.55); filter:brightness(1.08); }
+.card-hover{ transition: transform .25s ease, box-shadow .25s ease; }
+@media (hover: hover) and (pointer: fine){
+  .btn-shine:hover::after{ animation:crixusShine .9s ease; }
+  .card-hover:hover{ transform: translateY(-8px) scale(1.03);
+    box-shadow:0 12px 32px -6px rgba(212,175,55,.35), 0 0 0 1px rgba(212,175,55,.55); }
+}
 .amb{ position:fixed; inset:0; pointer-events:none; z-index:-1; overflow:hidden; }
 .amb-glow{ position:absolute; inset:0;
   background:radial-gradient(42% 52% at 70% 28%, rgba(155,28,28,.22), transparent 70%),
             radial-gradient(36% 46% at 24% 72%, rgba(212,175,55,.12), transparent 70%);
   animation:crixusBreathe 9s ease-in-out infinite; }
 .ember{ position:absolute; bottom:-12px; width:4px; height:4px; border-radius:50%;
-  background:#E0B341; box-shadow:0 0 8px 2px rgba(224,179,65,.55); animation:crixusEmber linear infinite; }
+  background:#E0B341; animation:crixusEmber linear infinite; will-change:transform, opacity; }
+@media (min-width: 768px){
+  .ember{ box-shadow:0 0 8px 2px rgba(224,179,65,.55); }
+}
+@media (max-width: 767px){
+  .amb-glow{ animation:none; opacity:.72; }
+}
 
 /* ===== Crixus UX v2 — feedback, progreso y celebraciones ===== */
 
@@ -506,14 +522,14 @@ button:focus:not(:focus-visible) {
   filter:drop-shadow(0 2px 6px rgba(212,175,55,.35));
 }
 
-/* barra de XP con brillo animado */
+/* barra de XP con brillo compositado GPU (sin repintar background-position) */
 .xp-fill{
   background:linear-gradient(90deg,#9a7b22,#f6dd8a,#d4af37,#f6dd8a,#9a7b22);
-  background-size:200% 100%;
-  animation:xpShimmer 2.5s linear infinite;
-  box-shadow:0 0 8px rgba(246,221,138,.55);
+  animation:xpGlow 2.4s ease-in-out infinite;
+  box-shadow:0 0 8px rgba(246,221,138,.5);
+  will-change:opacity;
 }
-@keyframes xpShimmer{ from{background-position:0% 0;} to{background-position:200% 0;} }
+@keyframes xpGlow{ 0%,100%{opacity:.86;} 50%{opacity:1;} }
 
 /* "+$X" flotante al ganar saldo */
 .balance-float{ animation:balanceFloat 1.6s ease-out forwards; text-shadow:0 0 8px rgba(74,222,128,.8); }
@@ -537,23 +553,29 @@ button:focus:not(:focus-visible) {
 .game-card{
   transition:transform .3s cubic-bezier(.2,.8,.2,1), box-shadow .3s ease, background .3s ease;
 }
-.game-card:hover{
-  transform:translateY(-10px) scale(1.02);
-  background:radial-gradient(80% 60% at 50% 30%, rgba(212,175,55,.18), transparent 70%);
-  box-shadow:0 18px 40px -10px rgba(212,175,55,.45), 0 0 0 1px rgba(212,175,55,.5);
-}
 .game-card-shine{
   position:absolute; top:0; left:0; width:45%; height:100%; pointer-events:none;
   background:linear-gradient(100deg,transparent,rgba(255,240,190,.35),transparent);
   transform:translateX(-150%) skewX(-20deg);
 }
-.group:hover .game-card-shine{ animation:crixusShine 1s ease; }
+@media (hover: hover) and (pointer: fine){
+  .game-card:hover{
+    transform:translateY(-10px) scale(1.02);
+    background:radial-gradient(80% 60% at 50% 30%, rgba(212,175,55,.18), transparent 70%);
+    box-shadow:0 18px 40px -10px rgba(212,175,55,.45), 0 0 0 1px rgba(212,175,55,.5);
+  }
+  .group:hover .game-card-shine{ animation:crixusShine 1s ease; }
+}
 
-/* CTA que respira para llamar la atención */
-.cta-pulse{ animation:ctaPulse 2.2s ease-in-out infinite; }
+/* CTA que respira por GPU (transform solamente, sin repintar box-shadow) */
+.cta-pulse{
+  box-shadow:0 0 22px rgba(212,175,55,.52);
+  animation:ctaPulse 2.2s ease-in-out infinite;
+  will-change:transform;
+}
 @keyframes ctaPulse{
-  0%,100%{ box-shadow:0 0 16px rgba(212,175,55,.35); transform:scale(1); }
-  50%{ box-shadow:0 0 32px rgba(212,175,55,.75); transform:scale(1.02); }
+  0%,100%{ transform:scale(1); }
+  50%{ transform:scale(1.025); }
 }
 
 /* navbar: subrayado dorado y estado activo */
@@ -715,12 +737,13 @@ button:focus:not(:focus-visible) {
 }
 
 @keyframes minesFusePulse {
-  0%, 100% { box-shadow: 0 0 18px rgba(239, 68, 68, 0.7), inset 0 0 12px rgba(255, 160, 120, 0.45); }
-  50% { box-shadow: 0 0 34px rgba(255, 90, 60, 1), inset 0 0 20px rgba(255, 220, 160, 0.75); }
+  0%, 100% { transform: scale(1); opacity: 0.9; }
+  50% { transform: scale(1.035); opacity: 1; }
 }
 .mines-fuse-pulse {
+  box-shadow: 0 0 24px rgba(239, 68, 68, 0.85), inset 0 0 14px rgba(255, 180, 140, 0.55);
   animation: minesFusePulse 0.8s ease-in-out infinite;
-  will-change: box-shadow;
+  will-change: transform, opacity;
 }
 
 /* ===== Forja del Coliseo GPU energy conduits & rune ring ===== */

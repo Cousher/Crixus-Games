@@ -50,7 +50,7 @@ const ConfirmPurchaseModal: React.FC<Props> = ({
   }
 
   return (
-    <div className="fixed inset-0 flex items-center justify-center z-50 bg-black/75 backdrop-blur-sm p-4">
+    <div className="fixed inset-0 flex items-center justify-center z-50 bg-black/75 md:backdrop-blur-sm p-4">
       <div className="bg-gradient-to-b from-[#1b1510] to-[#110d09] border border-[#d4af37]/40 p-6 md:p-8 rounded-2xl w-full max-w-[520px] shadow-[0_25px_60px_rgba(0,0,0,0.9)]">
         <h2 className="text-xl font-black uppercase tracking-wider text-[#ffe9a8] border-b border-[#2e2418] pb-3 mb-5">
           {t("market.confirmPurchase")}

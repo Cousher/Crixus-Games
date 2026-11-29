@@ -2,9 +2,9 @@ import { useContext } from "react";
 import { NavLink } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { BsCoin } from "react-icons/bs";
-import { GiCrossedSwords, GiMineExplosion, GiUpgrade } from "react-icons/gi";
+import { GiCrossedSwords, GiMineExplosion, GiUpgrade, GiPokerHand } from "react-icons/gi";
 import { MdOutlineSell } from "react-icons/md";
-import { FaDice, FaFire, FaGift, FaHome, FaRocket, FaWind, FaPaw } from "react-icons/fa";
+import { FaDice, FaFire, FaGift, FaHome, FaRocket, FaWind, FaPaw, FaCompactDisc } from "react-icons/fa";
 import { IoMdClose, IoMdExit } from "react-icons/io";
 import ClaimBonus from "../header/ClaimBonus";
 import UserContext from "../../UserContext";
@@ -28,11 +28,13 @@ const Sidebar: React.FC<SidebarProps> = ({ closeSidebar }) => {
 
   const links = [
     { name: es ? "Inicio" : "Home", path: "/", icon: <FaHome className="text-lg" /> },
-    { name: t("nav.caza"), path: "/caza", icon: <FaPaw className="text-lg" />, isNew: true },
+    { name: t("nav.poker"), path: "/poker", icon: <GiPokerHand className="text-lg" />, isNew: true },
+    { name: t("nav.roulette"), path: "/roulette", icon: <FaCompactDisc className="text-lg" />, isNew: true },
+    { name: t("nav.slots"), path: "/slot", icon: <FaDice className="text-lg" />, isNew: true },
+    { name: t("nav.caza"), path: "/caza", icon: <FaPaw className="text-lg" /> },
     { name: t("nav.balloon"), path: "/balloon", icon: <FaWind className="text-lg" /> },
     { name: t("nav.road"), path: "/road", icon: <FaFire className="text-lg" /> },
     { name: t("nav.crash"), path: "/crash", icon: <FaRocket className="text-lg" /> },
-    { name: t("nav.slots"), path: "/slot", icon: <FaDice className="text-lg" /> },
     { name: t("nav.mines"), path: "/mines", icon: <GiMineExplosion className="text-lg" /> },
     { name: t("nav.coinflip"), path: "/coinflip", icon: <BsCoin className="text-lg" /> },
     { name: es ? "Duelos 1v1" : "1v1 Duels", path: "/duel", icon: <GiCrossedSwords className="text-lg" /> },
@@ -43,7 +45,7 @@ const Sidebar: React.FC<SidebarProps> = ({ closeSidebar }) => {
 
   return (
     <div
-      className="fixed inset-0 bg-black/75 backdrop-blur-sm z-[100] flex"
+      className="fixed inset-0 bg-black/82 md:bg-black/75 md:backdrop-blur-sm z-[100] flex"
       onClick={(e) => {
         if (e.target === e.currentTarget) closeSidebar();
       }}
@@ -53,8 +55,11 @@ const Sidebar: React.FC<SidebarProps> = ({ closeSidebar }) => {
         <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#2e2418]">
           <div className="flex items-center gap-2.5 min-w-0">
             <img
-              src="/images/logo-crixus-v2.jpg"
+              src="/images/logo-crixus-v2.webp"
               alt="Crixus Games"
+              width={40}
+              height={40}
+              decoding="async"
               className="w-10 h-10 object-cover rounded-full border-2 border-[#d4af37]/65 shadow-[0_0_12px_rgba(212,175,55,0.4)] shrink-0"
             />
             <span className="font-black text-base gold-text tracking-wide truncate">

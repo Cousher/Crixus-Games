@@ -28,7 +28,7 @@ const Modal: React.FC<ModalProps> = ({ children, open, setOpen, width = "600px" 
 
   return (
     <div
-      className="fixed inset-0 flex items-center justify-center bg-black/75 backdrop-blur-sm z-[999] p-3 sm:p-4"
+      className="fixed inset-0 flex items-center justify-center bg-black/75 md:backdrop-blur-sm z-[999] p-3 sm:p-4"
       id="wrapped"
       role="dialog"
       aria-modal="true"

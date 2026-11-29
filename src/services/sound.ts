@@ -36,7 +36,13 @@ export type SoundName =
   | "levelUp"
   | "notify"
   | "pump"
-  | "pop";
+  | "pop"
+  | "cardDeal"
+  | "cardFlip"
+  | "rouletteTick"
+  | "rouletteLand"
+  | "thunder"
+  | "coinLock";
 
 const STORAGE_MUTED = "crixus:soundMuted";
 const STORAGE_VOLUME = "crixus:soundVolume";
@@ -415,6 +421,45 @@ class SoundEngine {
         this.tone(240, t, 0.22, { type: "sine", gain: 0.42, endFreq: 42 });
         this.vibrate([70, 25, 90]);
         break;
+
+      case "cardDeal": // brisk linen card slide across felt
+        this.noise(t, 0.075, { gain: 0.22, filter: 2600, filterEnd: 900, type: "bandpass" });
+        this.tone(360, t, 0.045, { type: "triangle", gain: 0.08, endFreq: 180 });
+        break;
+
+      case "cardFlip": // crisp snap when community/showdown card turns over
+        this.noise(t, 0.06, { gain: 0.28, filter: 3400, filterEnd: 1200, type: "bandpass" });
+        this.tone(620, t, 0.055, { type: "triangle", gain: 0.12, endFreq: 310 });
+        this.vibrate(12);
+        break;
+
+      case "rouletteTick": { // ivory ball clicking brass pocket fret
+        const pitch = 1350 + Math.min(8, intensity) * 60 + Math.random() * 90;
+        this.tone(pitch, t, 0.028, { type: "triangle", gain: 0.11, endFreq: pitch * 0.72 });
+        break;
+      }
+
+      case "rouletteLand": // ball drops & settles into winning pocket
+        this.tone(820, t, 0.07, { type: "triangle", gain: 0.2, endFreq: 520 });
+        this.tone(1040, t + 0.075, 0.06, { type: "sine", gain: 0.16, endFreq: 680 });
+        this.tone(920, t + 0.14, 0.09, { type: "sine", gain: 0.12, endFreq: 620 });
+        this.vibrate([22, 20, 18]);
+        break;
+
+      case "thunder": // dramatic Jupiter lightning strike for cascade multipliers
+        this.noise(t, 0.36, { gain: 0.42, filter: 2200, filterEnd: 160, type: "lowpass" });
+        this.tone(150, t, 0.32, { type: "sawtooth", gain: 0.2, endFreq: 42 });
+        this.tone(980, t, 0.14, { type: "sine", gain: 0.14, endFreq: 1480 });
+        this.vibrate([35, 18, 55]);
+        break;
+
+      case "coinLock": { // heavy golden denarius locking into Hold & Win vault
+        const pitch = 880 * Math.pow(1.06, Math.min(14, intensity));
+        this.tone(pitch, t, 0.16, { type: "triangle", gain: 0.22, endFreq: pitch * 1.04 });
+        this.tone(pitch * 1.5, t + 0.02, 0.22, { type: "sine", gain: 0.14 });
+        this.vibrate(18);
+        break;
+      }
     }
   }
 }

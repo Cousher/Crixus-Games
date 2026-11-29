@@ -862,17 +862,18 @@ const Balloon = () => {
 
           {/* Center Interactive Balloon Arena */}
           <div className="relative z-10 flex-1 flex flex-col items-center justify-center px-4 py-6 select-none">
-            {/* Dynamic Pressure Glow Aura */}
+            {/* Dynamic Pressure Glow Aura (GPU-composited radial-gradient, zero blur/layout cost) */}
             <motion.div
               aria-hidden="true"
-              className="pointer-events-none absolute rounded-full blur-3xl"
+              className="pointer-events-none absolute w-[420px] h-[420px] rounded-full"
               animate={{
-                width: 220 + pressureRatio * 200,
-                height: 220 + pressureRatio * 200,
-                opacity: isPopped ? 0.08 : 0.28 + pressureRatio * 0.45,
+                scale: 0.55 + pressureRatio * 0.52,
+                opacity: isPopped ? 0.08 : 0.34 + pressureRatio * 0.48,
               }}
               transition={{ type: "spring", stiffness: 120, damping: 18 }}
-              style={{ background: activeModeMeta.glowColor }}
+              style={{
+                background: `radial-gradient(circle, ${activeModeMeta.glowColor} 0%, transparent 68%)`,
+              }}
             />
 
             {/* Balloon or Popped Burst Stage */}

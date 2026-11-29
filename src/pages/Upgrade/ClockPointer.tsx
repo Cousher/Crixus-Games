@@ -42,19 +42,22 @@ const ClockPointer: React.FC<ClockPointerProps> = ({
 
   return (
     <div className="relative w-[264px] h-[264px] sm:w-[314px] sm:h-[314px] md:w-[356px] md:h-[356px] flex items-center justify-center select-none">
-      {/* Ambient molten-forge halo behind the wheel */}
+      {/* Ambient molten-forge halo behind the wheel (pure radial-gradient -> 0 blur cost on Mali-G57) */}
       <div
-        className={`absolute inset-2 rounded-full blur-2xl sm:blur-3xl transition-all duration-700 pointer-events-none ${
-          finished
-            ? success
-              ? "bg-emerald-400/40 scale-110"
-              : "bg-red-600/40 scale-105"
-            : spinning
-            ? "bg-[#f59e0b]/42 scale-110"
-            : clampedRate > 0
-            ? "bg-[#d4af37]/24"
-            : "bg-[#d4af37]/12"
+        className={`absolute -inset-6 rounded-full transition-all duration-700 pointer-events-none ${
+          finished || spinning ? "scale-110" : "scale-100"
         }`}
+        style={{
+          background: finished
+            ? success
+              ? "radial-gradient(circle, rgba(52,211,153,0.42) 0%, rgba(16,185,129,0.12) 48%, transparent 72%)"
+              : "radial-gradient(circle, rgba(220,38,38,0.42) 0%, rgba(185,28,28,0.12) 48%, transparent 72%)"
+            : spinning
+            ? "radial-gradient(circle, rgba(245,158,11,0.44) 0%, rgba(217,119,6,0.14) 48%, transparent 72%)"
+            : clampedRate > 0
+            ? "radial-gradient(circle, rgba(212,175,55,0.28) 0%, rgba(212,175,55,0.08) 48%, transparent 72%)"
+            : "radial-gradient(circle, rgba(212,175,55,0.15) 0%, transparent 68%)",
+        }}
       />
 
       {/* Slowly orbiting outer forged rune halo */}

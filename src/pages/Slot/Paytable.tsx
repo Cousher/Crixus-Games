@@ -25,7 +25,7 @@ const Paytable: React.FC<PaytableProps> = ({
   const safeBet = Math.max(1, Math.floor(Number(betAmount) || 1));
 
   const content = (
-    <div className="w-full bg-gradient-to-b from-[#1e170e]/95 via-[#141009]/95 to-[#0d0a06]/95 backdrop-blur-md rounded-2xl border border-[#d4af37]/45 shadow-[0_20px_50px_rgba(0,0,0,0.88),inset_0_1px_0_rgba(255,233,168,0.14)] p-4 flex flex-col gap-3.5">
+    <div className="w-full bg-gradient-to-b from-[#1e170e]/95 via-[#141009]/95 to-[#0d0a06]/95 md:backdrop-blur-md rounded-2xl border border-[#d4af37]/45 shadow-[0_20px_50px_rgba(0,0,0,0.88),inset_0_1px_0_rgba(255,233,168,0.14)] p-4 flex flex-col gap-3.5">
       {/* Header */}
       <div className="flex items-center justify-between border-b border-[#d4af37]/25 pb-2.5">
         <div>
@@ -172,7 +172,7 @@ const Paytable: React.FC<PaytableProps> = ({
   if (isModal) {
     return (
       <div
-        className="fixed inset-0 z-50 flex items-center justify-center bg-black/78 backdrop-blur-sm p-4"
+        className="fixed inset-0 z-50 flex items-center justify-center bg-black/78 md:backdrop-blur-sm p-4"
         onClick={onClose}
       >
         <div

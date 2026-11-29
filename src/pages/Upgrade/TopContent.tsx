@@ -356,7 +356,7 @@ const TopContent: React.FC<Props> = ({
 
     return (
       <div
-        className="flex flex-col items-center justify-between w-full lg:w-[305px] xl:w-[335px] min-h-[215px] sm:min-h-[265px] lg:h-[368px] p-4 sm:p-5 rounded-2xl bg-gradient-to-b from-[#1e170e]/92 via-[#130e09]/94 to-[#0a0705]/95 backdrop-blur-md border-2 relative overflow-hidden group transition-all duration-300"
+        className="flex flex-col items-center justify-between w-full lg:w-[305px] xl:w-[335px] min-h-[215px] sm:min-h-[265px] lg:h-[368px] p-4 sm:p-5 rounded-2xl bg-gradient-to-b from-[#1e170e]/92 via-[#130e09]/94 to-[#0a0705]/95 md:backdrop-blur-md border-2 relative overflow-hidden group transition-all duration-300"
         style={{
           borderColor: hasItems ? `${primaryColor}85` : "rgba(212,175,55,0.34)",
           boxShadow: hasItems
@@ -514,14 +514,14 @@ const TopContent: React.FC<Props> = ({
 
       {/* Twin Animated Roaring Furnace Glows on Left & Right Hearths */}
       <div
-        className="slot-brazier-flame absolute left-[4%] top-[52%] w-44 h-44 rounded-full pointer-events-none blur-2xl"
+        className="slot-brazier-flame absolute left-[4%] top-[52%] w-52 h-52 rounded-full pointer-events-none"
         style={{
           background:
             "radial-gradient(circle, rgba(255,145,35,0.48) 0%, rgba(220,75,10,0.18) 55%, transparent 76%)",
         }}
       />
       <div
-        className="slot-brazier-flame absolute right-[4%] top-[52%] w-44 h-44 rounded-full pointer-events-none blur-2xl"
+        className="slot-brazier-flame absolute right-[4%] top-[52%] w-52 h-52 rounded-full pointer-events-none"
         style={{
           animationDelay: "0.28s",
           background:
@@ -701,7 +701,7 @@ const TopContent: React.FC<Props> = ({
           {forgeHistory.map((h) => (
             <span
               key={h.id}
-              className={`shrink-0 px-2.5 py-0.5 rounded-full text-[10px] font-bold border backdrop-blur-sm ${
+              className={`shrink-0 px-2.5 py-0.5 rounded-full text-[10px] font-bold border md:backdrop-blur-sm ${
                 h.success
                   ? "bg-emerald-950/85 border-emerald-400/60 text-emerald-200"
                   : "bg-[#2b1014]/85 border-red-500/45 text-red-300"
@@ -721,7 +721,7 @@ const TopContent: React.FC<Props> = ({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -8 }}
             transition={{ type: "spring", stiffness: 260, damping: 18 }}
-            className="relative z-20 w-full max-w-[540px] rounded-2xl bg-gradient-to-r from-[#11281b]/95 via-[#1a3c27]/95 to-[#11281b]/95 backdrop-blur-md border-2 p-4 flex items-center justify-between gap-3 overflow-hidden"
+            className="relative z-20 w-full max-w-[540px] rounded-2xl bg-gradient-to-r from-[#11281b]/95 via-[#1a3c27]/95 to-[#11281b]/95 md:backdrop-blur-md border-2 p-4 flex items-center justify-between gap-3 overflow-hidden"
             style={{
               borderColor: wonRarityColor,
               boxShadow: `0 0 40px ${wonRarityColor}55`,

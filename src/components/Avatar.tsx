@@ -11,7 +11,7 @@ interface AvatarProps {
     showLevel?: boolean;
 }
 
-const FALLBACK_AVATAR = "/images/logo-crixus-v2.jpg";
+const FALLBACK_AVATAR = "/images/logo-crixus-v2.webp";
 
 // Refined Imperial Rank metallic tiers (replaces acid neon #FF00FF / #0066FF)
 function getTierStyle(level: number) {

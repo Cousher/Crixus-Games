@@ -81,9 +81,12 @@ function Footer() {
               <div className="relative">
                 <div className="absolute inset-0 bg-[#d4af37] rounded-full blur-md opacity-25 group-hover:opacity-55 transition-opacity" />
                 <img
-                  src="/images/logo-crixus-v2.jpg"
+                  src="/images/logo-crixus-v2.webp"
                   alt="Crixus Games"
+                  width={56}
+                  height={56}
                   loading="lazy"
+                  decoding="async"
                   className="relative w-14 h-14 object-cover rounded-full border-2 border-[#d4af37]/65 shadow-[0_0_18px_rgba(212,175,55,0.35)]"
                 />
               </div>
